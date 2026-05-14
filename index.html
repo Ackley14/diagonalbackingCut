@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagonal Cut & Slide Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f1ec;
+    color: #2a2a2a;
+    line-height: 1.5;
+    padding: 2rem 1rem;
+  }
+
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 1.5rem;
+  }
+
+  header h1 {
+    font-size: 1.6rem;
+    margin-bottom: 0.35rem;
+    color: #1c1c1c;
+  }
+
+  header p {
+    color: #666;
+    font-size: 0.95rem;
+    max-width: 60ch;
+  }
+
+  .card {
+    background: white;
+    padding: 1.25rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 1rem;
+  }
+
+  .inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.5rem;
+  }
+
+  .input-group.full-row {
+    grid-column: 1 / -1;
+    border-top: 1px solid #eee;
+    padding-top: 0.9rem;
+  }
+
+  .hint {
+    color: #888;
+    font-size: 0.82rem;
+  }
+
+  .input-group h3 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #888;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  .dim-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dim-row input {
+    width: 5.5rem;
+    padding: 0.4rem 0.6rem;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: inherit;
+  }
+
+  .dim-row input:focus {
+    outline: none;
+    border-color: #5a8db8;
+    box-shadow: 0 0 0 2px rgba(90, 141, 184, 0.2);
+  }
+
+  .dim-row label {
+    font-size: 0.85rem;
+    color: #666;
+    min-width: 3rem;
+  }
+
+  .result {
+    border-left: 4px solid #ccc;
+  }
+
+  .result.feasible {
+    border-left-color: #2e7d32;
+  }
+
+  .result.infeasible {
+    border-left-color: #c62828;
+  }
+
+  .result h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .result .verdict-icon {
+    margin-right: 0.4rem;
+  }
+
+  .result .details {
+    color: #444;
+    font-size: 0.94rem;
+  }
+
+  .result .details strong {
+    color: #1c1c1c;
+  }
+
+  .result .details p {
+    margin-bottom: 0.3rem;
+  }
+
+  .result .num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #1c1c1c;
+  }
+
+  .diagram-card {
+    padding: 1rem;
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  svg text {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    fill: #2a2a2a;
+  }
+
+  .legend {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    padding: 0.5rem 0.75rem 0;
+    font-size: 0.82rem;
+    color: #555;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .legend-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    border: 1px solid rgba(0,0,0,0.15);
+  }
+
+  footer {
+    text-align: center;
+    color: #888;
+    font-size: 0.8rem;
+    margin-top: 1.5rem;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Diagonal Cut &amp; Slide Calculator</h1>
+    <p>Given a rectangle of fabric, can you reshape it into a different rectangle by cutting along the diagonal and sliding the two resulting triangles past each other? Waste from trimming is OK.</p>
+  </header>
+
+  <div class="card inputs">
+    <div class="input-group">
+      <h3>Original rectangle</h3>
+      <div class="dim-row">
+        <label for="srcW">Width</label>
+        <input type="number" id="srcW" value="41" step="any" min="0">
+        <span>&times;</span>
+        <input type="number" id="srcH" value="108" step="any" min="0">
+        <label for="srcH">Height</label>
+      </div>
+    </div>
+    <div class="input-group">
+      <h3>Desired rectangle</h3>
+      <div class="dim-row">
+        <label for="tgtW">Width</label>
+        <input type="number" id="tgtW" value="55" step="any" min="0">
+        <span>&times;</span>
+        <input type="number" id="tgtH" value="67" step="any" min="0">
+        <label for="tgtH">Height</label>
+      </div>
+    </div>
+    <div class="input-group full-row">
+      <h3>Seam allowance (per side of the cut)</h3>
+      <div class="dim-row">
+        <input type="number" id="seam" value="0.25" step="0.05" min="0">
+        <span class="hint">same units as above — typical: 0.25 (¼″) or 0.6 (cm)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card result" id="result"></div>
+
+  <div class="card diagram-card">
+    <svg id="diagram" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <footer>Cut along the diagonal of an a&times;b rectangle to get two right triangles, slide one along the cut direction; achievable rectangles satisfy a'/a + b'/b &le; 2.</footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const EPS = 1e-9;
+
+  const svg = document.getElementById("diagram");
+  const result = document.getElementById("result");
+  const legend = document.getElementById("legend");
+  const inputs = {
+    srcW: document.getElementById("srcW"),
+    srcH: document.getElementById("srcH"),
+    tgtW: document.getElementById("tgtW"),
+    tgtH: document.getElementById("tgtH"),
+    seam: document.getElementById("seam"),
+  };
+
+  function el(tag, attrs = {}, parent = svg, text) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function fmt(n) {
+    if (n == null || isNaN(n)) return "—";
+    if (Math.abs(n) < 0.005) return "0";
+    if (Math.abs(n - Math.round(n)) < 0.001) return Math.round(n).toString();
+    return n.toFixed(2);
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Analysis
+  // ──────────────────────────────────────────────────────────────────
+
+  function analyze(a, b, c, d, s) {
+    if (!(a > 0 && b > 0 && c > 0 && d > 0)) {
+      return { feasible: false, reason: "All dimensions must be positive numbers." };
+    }
+    if (s < 0) s = 0;
+
+    function tryOrientation(sw, sh, rotated) {
+      // Auto-pass: target fits inside source. No cut, no stitching, no seam allowance.
+      if (c <= sw + EPS && d <= sh + EPS) {
+        return {
+          feasible: true,
+          mode: "noCut",
+          rotated,
+          sourceW: sw, sourceH: sh,
+          targetW: c, targetH: d,
+          achievedW: sw, achievedH: sh,
+          slideDist: 0, linearOffset: 0,
+          scrapArea: sw * sh - c * d,
+          cutSum: c / sw + d / sh,
+          seamUsed: 0, k: 1,
+        };
+      }
+
+      // Seam allowance shrinks each effective triangle by factor k.
+      const diag = Math.sqrt(sw * sw + sh * sh);
+      const k = 1 - s * diag / (sw * sh);
+      if (k <= EPS) {
+        // Seam allowance is larger than the triangle — degenerate.
+        return null;
+      }
+
+      const sum = c / sw + d / sh;
+      const limit = 2 * k;
+      if (sum <= limit + EPS) {
+        let achievedW, achievedH, slideDir;
+        if (c > sw + EPS) {
+          // Widening: slide so new width = c, achieved height = sh(2k - c/sw).
+          achievedW = c;
+          achievedH = sh * (limit - c / sw);
+          slideDir = "widen";
+        } else {
+          // d > sh: heighten.
+          achievedW = sw * (limit - d / sh);
+          achievedH = d;
+          slideDir = "heighten";
+        }
+
+        // Slide vector = motion of T2's right angle from source (sw, sh) to slid (achievedW, achievedH).
+        const Vx = achievedW - sw;
+        const Vy = achievedH - sh;
+        const slideDist = Math.sqrt(Vx * Vx + Vy * Vy);
+        // linearOffset: how much taller/wider the finished result is than the source.
+        const linearOffset = slideDir === "widen"
+          ? Math.abs(c - sw)
+          : Math.abs(d - sh);
+
+        return {
+          feasible: true,
+          mode: "cut",
+          rotated,
+          sourceW: sw, sourceH: sh,
+          targetW: c, targetH: d,
+          achievedW, achievedH,
+          slideDir, slideDist, linearOffset,
+          scrapArea: sw * sh - c * d,
+          cutSum: sum,
+          seamUsed: s, k,
+        };
+      }
+      return null;
+    }
+
+    const asIs = tryOrientation(a, b, false);
+    const rot = tryOrientation(b, a, true);
+    const candidates = [asIs, rot].filter(Boolean);
+
+    if (candidates.length === 0) {
+      const diagAsIs = Math.sqrt(a * a + b * b);
+      const diagRot = Math.sqrt(b * b + a * a); // same value
+      const kAsIs = 1 - s * diagAsIs / (a * b);
+      const kRot = 1 - s * diagRot / (b * a);
+      return {
+        feasible: false,
+        reason: s > 0
+          ? `Target rectangle is too large in both orientations once the ${fmt(s)}-unit seam allowance is taken from the cut.`
+          : "Target rectangle is too large in both dimensions for any cut-and-slide of the original.",
+        sumAsIs: c / a + d / b,
+        sumRot: c / b + d / a,
+        limitAsIs: 2 * kAsIs,
+        limitRot: 2 * kRot,
+        a, b, c, d, s,
+      };
+    }
+
+    candidates.sort((x, y) => {
+      if (x.mode !== y.mode) return x.mode === "noCut" ? -1 : 1;
+      if (Math.abs(x.scrapArea - y.scrapArea) > EPS) return x.scrapArea - y.scrapArea;
+      return x.rotated ? 1 : -1;
+    });
+
+    const best = candidates[0];
+    best.otherWorks = candidates.length > 1;
+    return best;
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Result text
+  // ──────────────────────────────────────────────────────────────────
+
+  function renderResult(a, b, c, d, ana) {
+    result.classList.remove("feasible", "infeasible");
+    if (!ana.feasible) {
+      result.classList.add("infeasible");
+      let extra = "";
+      if (ana.sumAsIs != null) {
+        const limitNote = ana.s > 0
+          ? `(with ${fmt(ana.s)}-unit seam allowance, the limit drops from 2 to <span class="num">${fmt(ana.limitAsIs)}</span> / <span class="num">${fmt(ana.limitRot)}</span>)`
+          : `(limit is 2)`;
+        extra = `<p>As-is: c/a + d/b = <span class="num">${fmt(ana.sumAsIs)}</span>. Rotated 90°: c/b + d/a = <span class="num">${fmt(ana.sumRot)}</span>. ${limitNote} — both exceed the limit.</p>`;
+      }
+      result.innerHTML = `
+        <h2><span class="verdict-icon">✗</span>Not possible</h2>
+        <div class="details">
+          <p>${ana.reason}</p>
+          ${extra}
+        </div>`;
+      return;
+    }
+
+    result.classList.add("feasible");
+
+    if (ana.mode === "noCut") {
+      const orientNote = ana.rotated
+        ? `Rotate the original 90° (it becomes ${fmt(ana.sourceW)} × ${fmt(ana.sourceH)}).`
+        : `Use the original as-is.`;
+      result.innerHTML = `
+        <h2><span class="verdict-icon">✓</span>Possible — no diagonal cut needed</h2>
+        <div class="details">
+          <p>${orientNote} The desired rectangle (<span class="num">${fmt(c)} × ${fmt(d)}</span>) fits entirely inside; just trim the excess.</p>
+          <p>Trim waste: <span class="num">${fmt(ana.scrapArea)}</span> sq units (<span class="num">${fmt(ana.scrapArea / (a * b) * 100)}%</span> of source).</p>
+        </div>`;
+      return;
+    }
+
+    // mode === "cut"
+    const sw = ana.sourceW, sh = ana.sourceH;
+    const orientNote = ana.rotated
+      ? `<strong>Rotate the original 90° first</strong> (so it sits ${fmt(sw)} wide × ${fmt(sh)} tall), then`
+      : `<strong>Keep the original as-is</strong> (${fmt(sw)} wide × ${fmt(sh)} tall), then`;
+
+    const offsetLabel = ana.slideDir === "heighten" ? "vertical" : "horizontal";
+    const dirNote = ana.slideDir === "widen"
+      ? `widening: after stitching, the piece measures ${fmt(ana.achievedW)} × ${fmt(ana.achievedH)} — trim the top down to ${fmt(ana.targetH)}.`
+      : `heightening: after stitching, the piece measures ${fmt(ana.achievedW)} × ${fmt(ana.achievedH)} — trim the right down to ${fmt(ana.targetW)}.`;
+
+    const exactNote = Math.abs(ana.cutSum - 2 * ana.k) < 0.005
+      ? ` This is an <em>exact</em> fit — no extra trimming after the slide.`
+      : "";
+
+    const seamNote = ana.seamUsed > 0
+      ? `<p>With <span class="num">${fmt(ana.seamUsed)}</span>-unit seam allowance per side, the achievable limit is c/a + d/b ≤ <span class="num">${fmt(2 * ana.k)}</span> (vs. 2 without seam). Your target's ratio: <span class="num">${fmt(ana.cutSum)}</span>.</p>`
+      : "";
+
+    result.innerHTML = `
+      <h2><span class="verdict-icon">✓</span>Possible — cut along the diagonal &amp; stitch</h2>
+      <div class="details">
+        <p>${orientNote} cut corner-to-corner (cut length: <span class="num">${fmt(Math.sqrt(sw * sw + sh * sh))}</span> units).</p>
+        <p>Slide one triangle along the cut: <span class="num">${fmt(ana.slideDist)}</span> units diagonally, which opens a <span class="num">${fmt(ana.linearOffset)}</span>-unit ${offsetLabel} gap — ${dirNote}${exactNote}</p>
+        ${seamNote}
+        <p>Total scrap: <span class="num">${fmt(ana.scrapArea)}</span> sq units (<span class="num">${fmt(ana.scrapArea / (sw * sh) * 100)}%</span> of source).</p>
+      </div>`;
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Diagram
+  // ──────────────────────────────────────────────────────────────────
+
+  // Color palette
+  const COLORS = {
+    sourceFill: "#faf6ef",
+    sourceStroke: "#444",
+    cutLine: "#c62828",
+    tri1Fill: "rgba(74, 134, 232, 0.35)",
+    tri1Stroke: "#1e58b8",
+    tri2Fill: "rgba(232, 134, 74, 0.35)",
+    tri2Stroke: "#b85a1e",
+    achievedStroke: "#888",
+    targetStroke: "#1b5e20",
+    targetFill: "rgba(46, 125, 50, 0.07)",
+    scrapHatch: "#c62828",
+    slideArrow: "#7d3cbe",
+    bracket: "#00695c",
+    dimText: "#444",
+    dimLine: "#999",
+  };
+
+  function setupHatchPattern() {
+    let defs = svg.querySelector("defs");
+    if (!defs) {
+      defs = el("defs", {}, svg);
+    } else {
+      defs.innerHTML = "";
+    }
+    const pat = el("pattern", {
+      id: "scrapHatch",
+      width: 8, height: 8,
+      patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)",
+    }, defs);
+    el("rect", { width: 8, height: 8, fill: "rgba(198, 40, 40, 0.10)" }, pat);
+    el("line", {
+      x1: 0, y1: 0, x2: 0, y2: 8,
+      stroke: COLORS.scrapHatch, "stroke-width": 1.2, opacity: 0.55,
+    }, pat);
+
+    // Arrowhead for slide vector
+    const marker = el("marker", {
+      id: "arrowhead",
+      viewBox: "0 0 10 10",
+      refX: 8, refY: 5,
+      markerWidth: 6, markerHeight: 6,
+      orient: "auto-start-reverse",
+    }, defs);
+    el("path", {
+      d: "M0,0 L10,5 L0,10 z",
+      fill: COLORS.slideArrow,
+    }, marker);
+  }
+
+  function renderDiagram(a, b, c, d, ana) {
+    svg.innerHTML = "";
+    legend.innerHTML = "";
+    setupHatchPattern();
+
+    if (!ana.feasible) {
+      renderInfeasible(a, b, c, d, ana);
+      return;
+    }
+
+    if (ana.mode === "noCut") {
+      renderNoCut(ana);
+    } else {
+      renderCut(ana);
+    }
+  }
+
+  // Combined scale across both panels: ensures the source rect and the slid
+  // configuration share the same units-to-pixel ratio so the eye compares them.
+  function combinedScale(ana, panelW, panelH) {
+    const sw = ana.sourceW, sh = ana.sourceH;
+    // Source panel needs to fit (sw, sh).
+    // Slid panel needs to fit the bbox of T1 ∪ T2 (and target rect).
+    let slidW, slidH;
+    if (ana.mode === "noCut") {
+      slidW = sw;
+      slidH = sh;
+    } else if (ana.slideDir === "widen") {
+      // bbox: x ∈ [0, aw],  y ∈ [sh(1 - aw/sw), sh] → width = aw, height = sh * aw / sw
+      slidW = ana.achievedW;
+      slidH = sh * ana.achievedW / sw;
+    } else {
+      // heighten: x ∈ [sw(1 - ah/sh), sw], y ∈ [0, ah] → width = sw*ah/sh, height = ah
+      slidW = sw * ana.achievedH / sh;
+      slidH = ana.achievedH;
+    }
+    const padding = 60;
+    const sxSrc = (panelW - 2 * padding) / sw;
+    const sySrc = (panelH - 2 * padding) / sh;
+    const sxSlid = (panelW - 2 * padding) / slidW;
+    const sySlid = (panelH - 2 * padding) / slidH;
+    return Math.min(sxSrc, sySrc, sxSlid, sySlid);
+  }
+
+  // ── Source-rect panel (left) ──────────────────────────────────────
+  function drawSourcePanel(originX, originY, panelW, panelH, ana, scale) {
+    const sw = ana.sourceW, sh = ana.sourceH;
+    const rectPxW = sw * scale;
+    const rectPxH = sh * scale;
+    const cx = originX + panelW / 2;
+    const cy = originY + panelH / 2 + 8; // nudge for title
+    const rx = cx - rectPxW / 2;
+    const ry = cy - rectPxH / 2;
+
+    // Math-to-pixel (y flipped)
+    const px = mx => rx + mx * scale;
+    const py = my => ry + (sh - my) * scale;
+
+    // Panel title
+    el("text", {
+      x: originX + panelW / 2, y: originY + 22,
+      "text-anchor": "middle",
+      "font-size": 14, "font-weight": 600,
+    }, svg, ana.mode === "noCut"
+      ? (ana.rotated ? "Original (rotate 90° first)" : "Original")
+      : (ana.rotated ? "Step 1: rotate 90° + cut diagonally" : "Step 1: cut along the diagonal"));
+
+    // Rectangle
+    el("rect", {
+      x: rx, y: ry, width: rectPxW, height: rectPxH,
+      fill: COLORS.sourceFill, stroke: COLORS.sourceStroke, "stroke-width": 2,
+    }, svg);
+
+    if (ana.mode !== "noCut") {
+      // Diagonal cut (anti-diagonal: from (sw,0) bottom-right to (0,sh) top-left)
+      el("line", {
+        x1: px(sw), y1: py(0),
+        x2: px(0), y2: py(sh),
+        stroke: COLORS.cutLine, "stroke-width": 2.5,
+        "stroke-dasharray": "8 5",
+      }, svg);
+
+      // "Cut" label near middle of diagonal
+      const midPx = (px(0) + px(sw)) / 2;
+      const midPy = (py(0) + py(sh)) / 2;
+      // Offset perpendicular to diagonal direction so label sits above
+      const ang = Math.atan2(py(sh) - py(0), px(0) - px(sw));
+      const offX = -12 * Math.sin(ang);
+      const offY = 12 * Math.cos(ang);
+      el("text", {
+        x: midPx + offX, y: midPy + offY,
+        "text-anchor": "middle", "dominant-baseline": "middle",
+        "font-size": 12, "font-weight": 600, fill: COLORS.cutLine,
+        transform: `rotate(${ang * 180 / Math.PI - 0} ${midPx + offX} ${midPy + offY})`,
+      }, svg, `cut (${fmt(Math.sqrt(sw * sw + sh * sh))})`);
+    }
+
+    // Dimensions
+    drawDimLabel(rx + rectPxW / 2, ry + rectPxH + 18, fmt(sw), "below");
+    drawDimLabel(rx - 14, ry + rectPxH / 2, fmt(sh), "left");
+  }
+
+  // ── Slid-config panel (right) ─────────────────────────────────────
+  function drawSlidPanel(originX, originY, panelW, panelH, ana, scale) {
+    const sw = ana.sourceW, sh = ana.sourceH;
+    const aw = ana.achievedW, ah = ana.achievedH;
+    const tw = ana.targetW, th = ana.targetH;
+
+    // Bbox of triangles + achievable in MATH coords.
+    let bbMinX, bbMaxX, bbMinY, bbMaxY;
+    if (ana.mode === "noCut") {
+      bbMinX = 0; bbMaxX = sw;
+      bbMinY = 0; bbMaxY = sh;
+    } else if (ana.slideDir === "widen") {
+      bbMinX = 0;            bbMaxX = aw;
+      bbMinY = sh * (1 - aw / sw); // negative
+      bbMaxY = sh;
+    } else {
+      bbMinX = sw * (1 - ah / sh); // negative
+      bbMaxX = sw;
+      bbMinY = 0; bbMaxY = ah;
+    }
+    const bbW = bbMaxX - bbMinX;
+    const bbH = bbMaxY - bbMinY;
+
+    const drawPxW = bbW * scale;
+    const drawPxH = bbH * scale;
+    const cx = originX + panelW / 2;
+    const cy = originY + panelH / 2 + 8;
+    const bbox0X = cx - drawPxW / 2;
+    const bbox0Y = cy - drawPxH / 2;
+
+    // Math-to-pixel transforms (y flipped).
+    // Math point (mx, my) → SVG (bbox0X + (mx - bbMinX)*scale, bbox0Y + (bbMaxY - my)*scale)
+    const px = mx => bbox0X + (mx - bbMinX) * scale;
+    const py = my => bbox0Y + (bbMaxY - my) * scale;
+
+    // Panel title
+    el("text", {
+      x: originX + panelW / 2, y: originY + 22,
+      "text-anchor": "middle",
+      "font-size": 14, "font-weight": 600,
+    }, svg, ana.mode === "noCut" ? "Just trim — desired rectangle in green" : "Step 2: slide & trim — desired rectangle in green");
+
+    if (ana.mode === "noCut") {
+      // Source rect outline
+      el("rect", {
+        x: px(0), y: py(sh),
+        width: sw * scale, height: sh * scale,
+        fill: COLORS.sourceFill, stroke: COLORS.sourceStroke, "stroke-width": 2,
+      }, svg);
+
+      // Scrap regions = parts of source outside target rect (placed at bottom-left of source)
+      // Strip on the right: x ∈ [tw, sw], y ∈ [0, sh]
+      if (sw - tw > EPS) {
+        el("rect", {
+          x: px(tw), y: py(sh),
+          width: (sw - tw) * scale, height: sh * scale,
+          fill: "url(#scrapHatch)", stroke: "none",
+        }, svg);
+      }
+      // Strip on top: x ∈ [0, tw], y ∈ [th, sh]
+      if (sh - th > EPS) {
+        el("rect", {
+          x: px(0), y: py(sh),
+          width: tw * scale, height: (sh - th) * scale,
+          fill: "url(#scrapHatch)", stroke: "none",
+        }, svg);
+      }
+
+      // Target rect outline (lower-left corner of source)
+      el("rect", {
+        x: px(0), y: py(th),
+        width: tw * scale, height: th * scale,
+        fill: COLORS.targetFill, stroke: COLORS.targetStroke,
+        "stroke-width": 3,
+      }, svg);
+
+      drawDimLabel(px(tw / 2), py(0) + 18, fmt(tw), "below");
+      drawDimLabel(px(0) - 14, py(th / 2), fmt(th), "left");
+      return;
+    }
+
+    // mode === "cut"
+    // Triangle T1: vertices (0,0), (sw,0), (0,sh). Lower-left of achievable rect.
+    const t1Points = [[0, 0], [sw, 0], [0, sh]];
+    // Triangle T2: vertices (aw, ah), (aw - sw, ah), (aw, ah - sh).
+    const t2Points = [[aw, ah], [aw - sw, ah], [aw, ah - sh]];
+
+    function polyStr(pts) {
+      return pts.map(([mx, my]) => `${px(mx)},${py(my)}`).join(" ");
+    }
+
+    // Slide scrap regions = parts of T1 and T2 outside achievable rect.
+    // For widen: T1 above y = ah (y > ah → outside rect's top); T2 below y = 0.
+    // For heighten: T1 to the right of x = aw; T2 to the left of x = 0.
+    // We compute scrap polygons analytically:
+
+    let scrapPolys = [];
+    if (ana.slideDir === "widen") {
+      // T1 above y = ah: bounded by y = ah, the y-axis (x = 0), and the hypotenuse y = -(sh/sw)x + sh.
+      // Intersection of hypotenuse with y = ah: x = sw*(sh - ah)/sh = sw - sw*ah/sh.
+      const xInt = sw - sw * ah / sh;
+      if (xInt > EPS && sh > ah + EPS) {
+        scrapPolys.push([[0, ah], [0, sh], [xInt, ah]]);
+      }
+      // T2 below y = 0: triangle bounded by y = 0, x = aw, and T2's hypotenuse.
+      // T2 hypotenuse from (aw - sw, ah) to (aw, ah - sh). Line: y - ah = -(sh/sw)(x - (aw - sw))
+      // Set y = 0: ah = (sh/sw)(x - aw + sw), so x = aw - sw + sw*ah/sh.
+      const xInt2 = aw - sw + sw * ah / sh;
+      if (xInt2 < aw - EPS) {
+        scrapPolys.push([[xInt2, 0], [aw, 0], [aw, ah - sh]]);
+      }
+    } else {
+      // T1 to the right of x = aw: bounded by x = aw, y = 0, and hypotenuse.
+      // Hypotenuse y = -(sh/sw)x + sh. At x = aw: y = sh - sh*aw/sw.
+      const yInt = sh - sh * aw / sw;
+      if (yInt > EPS) {
+        scrapPolys.push([[aw, 0], [sw, 0], [aw, yInt]]);
+      }
+      // T2 to the left of x = 0: bounded by x = 0, y = ah, and T2's hypotenuse.
+      // At x = 0: y - ah = -(sh/sw)(0 - aw + sw) → y = ah - (sh/sw)(sw - aw) = ah - sh + sh*aw/sw.
+      const yInt2 = ah - sh + sh * aw / sw;
+      if (yInt2 < ah - EPS) {
+        scrapPolys.push([[aw - sw, ah], [0, ah], [0, yInt2]]);
+      }
+    }
+
+    // Draw scrap regions first (so triangles overlay only the in-rect parts later — but
+    // here we want to show scrap clearly hatched, so order: triangles -> hatch over scrap parts).
+    // Approach: draw triangles fully, then overlay hatched scrap polygons.
+
+    // Triangles
+    el("polygon", {
+      points: polyStr(t1Points),
+      fill: COLORS.tri1Fill,
+      stroke: COLORS.tri1Stroke, "stroke-width": 1.5,
+    }, svg);
+    el("polygon", {
+      points: polyStr(t2Points),
+      fill: COLORS.tri2Fill,
+      stroke: COLORS.tri2Stroke, "stroke-width": 1.5,
+    }, svg);
+
+    // Hatch the slide-scrap polygons on top
+    for (const poly of scrapPolys) {
+      el("polygon", {
+        points: polyStr(poly),
+        fill: "url(#scrapHatch)",
+        stroke: COLORS.scrapHatch,
+        "stroke-width": 1, "stroke-dasharray": "3 3",
+      }, svg);
+    }
+
+    // Achievable rect outline (thin dashed)
+    el("rect", {
+      x: px(0), y: py(ah),
+      width: aw * scale, height: ah * scale,
+      fill: "none",
+      stroke: COLORS.achievedStroke, "stroke-width": 1.2,
+      "stroke-dasharray": "4 3",
+    }, svg);
+
+    // Trim scrap inside the achievable rect (strip from target to achievable)
+    if (ana.slideDir === "widen" && ah - th > EPS) {
+      // Strip on top: x ∈ [0, aw], y ∈ [th, ah]
+      el("rect", {
+        x: px(0), y: py(ah),
+        width: aw * scale, height: (ah - th) * scale,
+        fill: "url(#scrapHatch)", stroke: "none",
+        opacity: 0.85,
+      }, svg);
+    } else if (ana.slideDir === "heighten" && aw - tw > EPS) {
+      // Strip on right: x ∈ [tw, aw], y ∈ [0, ah]
+      el("rect", {
+        x: px(tw), y: py(ah),
+        width: (aw - tw) * scale, height: ah * scale,
+        fill: "url(#scrapHatch)", stroke: "none",
+        opacity: 0.85,
+      }, svg);
+    }
+
+    // Target rect outline (bold green)
+    el("rect", {
+      x: px(0), y: py(th),
+      width: tw * scale, height: th * scale,
+      fill: COLORS.targetFill,
+      stroke: COLORS.targetStroke, "stroke-width": 3,
+    }, svg);
+
+    // Diagonal slide arrow: from T2's "before" position (sw, sh) to its slid position (aw, ah).
+    const ax1 = px(sw), ay1 = py(sh);
+    const ax2 = px(aw), ay2 = py(ah);
+    el("line", {
+      x1: ax1, y1: ay1, x2: ax2, y2: ay2,
+      stroke: COLORS.slideArrow, "stroke-width": 2.5,
+      "marker-end": "url(#arrowhead)",
+      opacity: 0.9,
+    }, svg);
+    // Diagonal distance label near arrow midpoint
+    const amx = (ax1 + ax2) / 2;
+    const amy = (ay1 + ay2) / 2;
+    const slideAng = Math.atan2(ay2 - ay1, ax2 - ax1);
+    const offX = -14 * Math.sin(slideAng);
+    const offY = 14 * Math.cos(slideAng);
+    el("text", {
+      x: amx + offX, y: amy + offY,
+      "text-anchor": "middle", "dominant-baseline": "middle",
+      "font-size": 11, "font-weight": 600, fill: COLORS.slideArrow,
+    }, svg, `diag: ${fmt(ana.slideDist)}`);
+
+    // Linear-offset bracket: vertical for heighten, horizontal for widen.
+    // Shows how much taller / wider the result is than the source.
+    const bracketColor = COLORS.bracket;
+    if (ana.slideDir === "heighten") {
+      // Vertical bracket just to the left of the figure (outside the bbox).
+      const bx = Math.max(originX + 14, px(bbMinX) - 18);
+      const yBot = py(sh);
+      const yTop = py(ah);
+      el("line", { x1: bx, y1: yBot, x2: bx, y2: yTop, stroke: bracketColor, "stroke-width": 2 }, svg);
+      el("line", { x1: bx - 5, y1: yBot, x2: bx + 5, y2: yBot, stroke: bracketColor, "stroke-width": 2 }, svg);
+      el("line", { x1: bx - 5, y1: yTop, x2: bx + 5, y2: yTop, stroke: bracketColor, "stroke-width": 2 }, svg);
+      el("text", {
+        x: bx - 9, y: (yTop + yBot) / 2,
+        "text-anchor": "end", "dominant-baseline": "middle",
+        "font-size": 11, "font-weight": 700, fill: bracketColor,
+      }, svg, `+${fmt(ana.linearOffset)}`);
+    } else {
+      // Horizontal bracket just below the figure (below the bbox).
+      const by = Math.min(originY + panelH - 16, py(bbMinY) + 18);
+      const xL = px(sw);
+      const xR = px(aw);
+      el("line", { x1: xL, y1: by, x2: xR, y2: by, stroke: bracketColor, "stroke-width": 2 }, svg);
+      el("line", { x1: xL, y1: by - 5, x2: xL, y2: by + 5, stroke: bracketColor, "stroke-width": 2 }, svg);
+      el("line", { x1: xR, y1: by - 5, x2: xR, y2: by + 5, stroke: bracketColor, "stroke-width": 2 }, svg);
+      el("text", {
+        x: (xL + xR) / 2, y: by + 12,
+        "text-anchor": "middle", "dominant-baseline": "hanging",
+        "font-size": 11, "font-weight": 700, fill: bracketColor,
+      }, svg, `+${fmt(ana.linearOffset)}`);
+    }
+
+    // Dimension labels: target rect
+    drawDimLabel(px(tw / 2), py(0) + 18, fmt(tw), "below");
+    drawDimLabel(px(0) - 14, py(th / 2), fmt(th), "left");
+  }
+
+  function drawDimLabel(x, y, text, side) {
+    const attrs = {
+      x, y,
+      "font-size": 12,
+      fill: COLORS.dimText,
+      "font-weight": 600,
+    };
+    if (side === "below") {
+      attrs["text-anchor"] = "middle";
+      attrs["dominant-baseline"] = "hanging";
+    } else if (side === "left") {
+      attrs["text-anchor"] = "end";
+      attrs["dominant-baseline"] = "middle";
+    }
+    el("text", attrs, svg, text);
+  }
+
+  // ── Top-level dispatch ────────────────────────────────────────────
+
+  function renderInfeasible(a, b, c, d, ana) {
+    const panelW = 420, panelH = 480;
+
+    // Compute a scale that fits both rectangles side-by-side
+    const padding = 60;
+    const maxDim = Math.max(a, b, c, d);
+    const scale = (panelW - 2 * padding) / maxDim;
+
+    // Source on the left
+    drawIsolatedRect(40, 20, panelW, panelH, a, b, scale, "Original", false);
+    // Target on the right, with red overlay
+    drawIsolatedRect(440, 20, panelW, panelH, c, d, scale, "Desired (not reachable)", true);
+
+    // Big red ✗ between them
+    el("text", {
+      x: 450, y: 260,
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "font-size": 56, fill: COLORS.scrapHatch, "font-weight": 700,
+      opacity: 0.55,
+    }, svg, "✗");
+
+    legend.innerHTML = `
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.sourceFill}; border-color: ${COLORS.sourceStroke};"></div>Original rectangle</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: rgba(198,40,40,0.15); border-color: ${COLORS.scrapHatch};"></div>Desired rectangle (too large)</div>
+    `;
+  }
+
+  function drawIsolatedRect(originX, originY, panelW, panelH, w, h, scale, title, redOverlay) {
+    const pxW = w * scale, pxH = h * scale;
+    const cx = originX + panelW / 2;
+    const cy = originY + panelH / 2 + 8;
+    const rx = cx - pxW / 2, ry = cy - pxH / 2;
+
+    el("text", {
+      x: originX + panelW / 2, y: originY + 22,
+      "text-anchor": "middle",
+      "font-size": 14, "font-weight": 600,
+    }, svg, title);
+
+    el("rect", {
+      x: rx, y: ry, width: pxW, height: pxH,
+      fill: redOverlay ? "rgba(198,40,40,0.12)" : COLORS.sourceFill,
+      stroke: redOverlay ? COLORS.scrapHatch : COLORS.sourceStroke,
+      "stroke-width": 2,
+    }, svg);
+
+    drawDimLabel(rx + pxW / 2, ry + pxH + 18, fmt(w), "below");
+    drawDimLabel(rx - 14, ry + pxH / 2, fmt(h), "left");
+  }
+
+  function renderNoCut(ana) {
+    const panelW = 420, panelH = 480;
+    const scale = combinedScale(ana, panelW, panelH);
+    drawSourcePanel(40, 20, panelW, panelH, ana, scale);
+    drawSlidPanel(440, 20, panelW, panelH, ana, scale);
+    legend.innerHTML = `
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.sourceFill}; border-color: ${COLORS.sourceStroke};"></div>Original</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.targetFill}; border-color: ${COLORS.targetStroke};"></div>Desired piece</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: rgba(198,40,40,0.15); border-color: ${COLORS.scrapHatch};"></div>Scrap (trim off)</div>
+    `;
+  }
+
+  function renderCut(ana) {
+    const panelW = 420, panelH = 480;
+    const scale = combinedScale(ana, panelW, panelH);
+    drawSourcePanel(40, 20, panelW, panelH, ana, scale);
+    drawSlidPanel(440, 20, panelW, panelH, ana, scale);
+    legend.innerHTML = `
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.tri1Fill}; border-color: ${COLORS.tri1Stroke};"></div>Lower-left triangle</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.tri2Fill}; border-color: ${COLORS.tri2Stroke};"></div>Upper-right triangle (slid)</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.targetFill}; border-color: ${COLORS.targetStroke};"></div>Desired piece</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: rgba(198,40,40,0.15); border-color: ${COLORS.scrapHatch};"></div>Scrap (trim off)</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.slideArrow}; border-color: ${COLORS.slideArrow};"></div>Diagonal slide</div>
+      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.bracket}; border-color: ${COLORS.bracket};"></div>Vertical/horizontal offset</div>
+    `;
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // Wiring
+  // ──────────────────────────────────────────────────────────────────
+
+  function update() {
+    const a = parseFloat(inputs.srcW.value);
+    const b = parseFloat(inputs.srcH.value);
+    const c = parseFloat(inputs.tgtW.value);
+    const d = parseFloat(inputs.tgtH.value);
+    let s = parseFloat(inputs.seam.value);
+    if (isNaN(s) || s < 0) s = 0;
+
+    if ([a, b, c, d].some(v => isNaN(v))) {
+      result.className = "card result";
+      result.innerHTML = `<h2>Enter all four dimensions</h2><div class="details">Specify width and height of both rectangles.</div>`;
+      svg.innerHTML = "";
+      legend.innerHTML = "";
+      return;
+    }
+
+    const ana = analyze(a, b, c, d, s);
+    renderResult(a, b, c, d, ana);
+    renderDiagram(a, b, c, d, ana);
+  }
+
+  for (const k in inputs) {
+    inputs[k].addEventListener("input", update);
+  }
+  update();
+})();
+</script>
+</body>
+</html>
