@@ -3,231 +3,417 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Diagonal Cut & Slide Calculator</title>
+<title>Cut & Slide</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:        #f6f5f1;
+    --surface:   #ffffff;
+    --ink:       #18181b;
+    --ink-2:     #52525b;
+    --ink-3:     #a1a1aa;
+    --ink-4:     #d4d4d8;
+    --rule:      #e6e5e0;
+    --rule-soft: #efeee9;
+    --accent:    #b04e1a;
+    --accent-2:  #c97a4d;
+    --ok:        #2f6e3f;
+    --warn:      #9a2828;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #f4f1ec;
-    color: #2a2a2a;
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
     line-height: 1.5;
-    padding: 2rem 1rem;
+    min-height: 100vh;
+    padding: 20px 24px;
   }
 
-  main {
-    max-width: 960px;
+  /* ── App grid ───────────────────────────────────────────── */
+  .app {
+    max-width: 1280px;
     margin: 0 auto;
-  }
-
-  header {
-    margin-bottom: 1.5rem;
-  }
-
-  header h1 {
-    font-size: 1.6rem;
-    margin-bottom: 0.35rem;
-    color: #1c1c1c;
-  }
-
-  header p {
-    color: #666;
-    font-size: 0.95rem;
-    max-width: 60ch;
-  }
-
-  .card {
-    background: white;
-    padding: 1.25rem 1.5rem;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-    margin-bottom: 1rem;
-  }
-
-  .inputs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem 1.5rem;
+    grid-template-rows: auto 1fr;
+    gap: 18px;
+    min-height: calc(100vh - 40px);
   }
 
-  .input-group.full-row {
-    grid-column: 1 / -1;
-    border-top: 1px solid #eee;
-    padding-top: 0.9rem;
+  /* ── Top bar ───────────────────────────────────────────── */
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
   }
-
-  .hint {
-    color: #888;
-    font-size: 0.82rem;
+  .top h1 {
+    font-family: "Instrument Serif", "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
-
-  .input-group h3 {
-    font-size: 0.85rem;
+  .top h1 .mark {
+    font-family: "Geist", sans-serif;
+    font-size: 14px;
+    color: var(--ink-3);
+    font-weight: 400;
+    transform: translateY(-2px);
+  }
+  .top h1 .amp {
+    font-style: italic;
+    color: var(--accent);
+    padding: 0 1px;
+  }
+  .top .meta {
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #888;
-    margin-bottom: 0.5rem;
-    font-weight: 600;
-  }
-
-  .dim-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 10px;
+  }
+  .top .meta .formula {
+    color: var(--ink-2);
+    text-transform: none;
+    letter-spacing: 0;
   }
 
-  .dim-row input {
-    width: 5.5rem;
-    padding: 0.4rem 0.6rem;
-    font-size: 1rem;
-    border: 1px solid #ccc;
+  /* ── Two-column body ───────────────────────────────────── */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    min-height: 0;
+  }
+  @media (min-width: 880px) {
+    .grid {
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 22px;
+    }
+  }
+
+  .col-left {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+  }
+
+  /* ── Inputs ────────────────────────────────────────────── */
+  .inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .field {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .field-label {
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .input-shell {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--rule);
     border-radius: 4px;
-    font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-
-  .dim-row input:focus {
-    outline: none;
-    border-color: #5a8db8;
-    box-shadow: 0 0 0 2px rgba(90, 141, 184, 0.2);
+  .input-shell:hover { border-color: var(--ink-3); }
+  .input-shell:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
   }
-
-  .dim-row label {
-    font-size: 0.85rem;
-    color: #666;
-    min-width: 3rem;
-  }
-
-  .result {
-    border-left: 4px solid #ccc;
-  }
-
-  .result.feasible {
-    border-left-color: #2e7d32;
-  }
-
-  .result.infeasible {
-    border-left-color: #c62828;
-  }
-
-  .result h2 {
-    font-size: 1.1rem;
-    margin-bottom: 0.4rem;
-  }
-
-  .result .verdict-icon {
-    margin-right: 0.4rem;
-  }
-
-  .result .details {
-    color: #444;
-    font-size: 0.94rem;
-  }
-
-  .result .details strong {
-    color: #1c1c1c;
-  }
-
-  .result .details p {
-    margin-bottom: 0.3rem;
-  }
-
-  .result .num {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    color: #1c1c1c;
-  }
-
-  .diagram-card {
-    padding: 1rem;
-  }
-
-  svg {
+  .input-shell input {
     width: 100%;
-    height: auto;
+    border: none;
+    background: transparent;
+    padding: 8px 10px;
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 13.5px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  .input-shell input::-webkit-inner-spin-button,
+  .input-shell input::-webkit-outer-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  .input-shell input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .times {
+    color: var(--ink-3);
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 13px;
+    user-select: none;
+    line-height: 1;
+  }
+  .field.solo .input-shell { flex: 0 0 96px; }
+  .field.solo .row { justify-content: flex-start; }
+
+  /* ── Verdict ───────────────────────────────────────────── */
+  .verdict {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 14px 16px 14px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .verdict::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--ink-3);
+    transition: background-color 0.18s ease;
+  }
+  .verdict.ok::before  { background: var(--ok); }
+  .verdict.no::before  { background: var(--warn); }
+
+  .verdict-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .v-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    flex-shrink: 0;
+  }
+  .verdict.ok .v-dot { background: var(--ok); }
+  .verdict.no .v-dot { background: var(--warn); }
+
+  .v-title {
+    font-family: "Geist", sans-serif;
+    font-weight: 500;
+    font-size: 13.5px;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+  }
+  .v-title em {
+    font-family: "Instrument Serif", serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 14.5px;
+    color: var(--ink-2);
+    margin-left: 4px;
+  }
+
+  .v-body {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .v-body p + p { margin-top: 5px; }
+  .v-body .n {
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .v-body strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  /* ── Tiny stats strip beneath verdict ─────────────────── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 12px 0 0;
+  }
+  .stat .k {
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    display: block;
+    margin-bottom: 2px;
+  }
+  .stat .v {
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Diagram pane ──────────────────────────────────────── */
+  .diagram-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 14px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    min-height: 460px;
+  }
+
+  .dhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--rule-soft);
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .dhead .step {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .dhead .tag {
+    font-weight: 400;
+  }
+
+  #diagram {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
     display: block;
   }
-
-  svg text {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    fill: #2a2a2a;
+  #diagram text {
+    font-family: "Geist", -apple-system, sans-serif;
+    fill: var(--ink);
+  }
+  #diagram .label-mono {
+    font-family: "Geist Mono", ui-monospace, monospace;
   }
 
   .legend {
     display: flex;
-    gap: 1.5rem;
     flex-wrap: wrap;
-    padding: 0.5rem 0.75rem 0;
-    font-size: 0.82rem;
-    color: #555;
+    gap: 4px 14px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule-soft);
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--ink-2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
   }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-mark { width: 16px; height: 9px; flex-shrink: 0; display: inline-block; }
 
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .legend-swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 2px;
-    border: 1px solid rgba(0,0,0,0.15);
-  }
-
-  footer {
-    text-align: center;
-    color: #888;
-    font-size: 0.8rem;
-    margin-top: 1.5rem;
+  /* ── Mobile ─────────────────────────────────────────────── */
+  @media (max-width: 540px) {
+    body { padding: 14px; }
+    .top h1 { font-size: 24px; }
+    .top .meta .formula { display: none; }
+    .field { grid-template-columns: 48px 1fr; gap: 10px; }
+    .diagram-card { min-height: 320px; padding: 12px; }
   }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Diagonal Cut &amp; Slide Calculator</h1>
-    <p>Given a rectangle of fabric, can you reshape it into a different rectangle by cutting along the diagonal and sliding the two resulting triangles past each other? Waste from trimming is OK.</p>
+
+<div class="app">
+
+  <header class="top">
+    <h1>
+      <span class="mark">◐</span>Cut <span class="amp">&amp;</span> Slide
+    </h1>
+    <span class="meta">
+      <span>Diagonal reshape</span>
+      <span class="formula">a'/a + b'/b ≤ 2</span>
+    </span>
   </header>
 
-  <div class="card inputs">
-    <div class="input-group">
-      <h3>Original rectangle</h3>
-      <div class="dim-row">
-        <label for="srcW">Width</label>
-        <input type="number" id="srcW" value="41" step="any" min="0">
-        <span>&times;</span>
-        <input type="number" id="srcH" value="108" step="any" min="0">
-        <label for="srcH">Height</label>
+  <div class="grid">
+    <div class="col-left">
+
+      <div class="inputs">
+        <div class="field">
+          <span class="field-label">From</span>
+          <div class="row">
+            <span class="input-shell"><input type="number" id="srcW" value="41" step="any" min="0"></span>
+            <span class="times">×</span>
+            <span class="input-shell"><input type="number" id="srcH" value="108" step="any" min="0"></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">To</span>
+          <div class="row">
+            <span class="input-shell"><input type="number" id="tgtW" value="55" step="any" min="0"></span>
+            <span class="times">×</span>
+            <span class="input-shell"><input type="number" id="tgtH" value="67" step="any" min="0"></span>
+          </div>
+        </div>
+
+        <div class="field solo">
+          <span class="field-label">Seam</span>
+          <div class="row">
+            <span class="input-shell"><input type="number" id="seam" value="0.25" step="0.05" min="0"></span>
+          </div>
+        </div>
       </div>
+
+      <div class="verdict" id="verdict"></div>
+
+      <div class="stats" id="stats" hidden></div>
+
     </div>
-    <div class="input-group">
-      <h3>Desired rectangle</h3>
-      <div class="dim-row">
-        <label for="tgtW">Width</label>
-        <input type="number" id="tgtW" value="55" step="any" min="0">
-        <span>&times;</span>
-        <input type="number" id="tgtH" value="67" step="any" min="0">
-        <label for="tgtH">Height</label>
+
+    <div class="diagram-card">
+      <div class="dhead">
+        <span><span class="step" id="dStep">—</span></span>
+        <span class="tag" id="dTag">—</span>
       </div>
-    </div>
-    <div class="input-group full-row">
-      <h3>Seam allowance (per side of the cut)</h3>
-      <div class="dim-row">
-        <input type="number" id="seam" value="0.25" step="0.05" min="0">
-        <span class="hint">same units as above — typical: 0.25 (¼″) or 0.6 (cm)</span>
-      </div>
+      <svg id="diagram" viewBox="0 0 900 460" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="legend" id="legend"></div>
     </div>
   </div>
-
-  <div class="card result" id="result"></div>
-
-  <div class="card diagram-card">
-    <svg id="diagram" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet"></svg>
-    <div class="legend" id="legend"></div>
-  </div>
-
-  <footer>Cut along the diagonal of an a&times;b rectangle to get two right triangles, slide one along the cut direction; achievable rectangles satisfy a'/a + b'/b &le; 2.</footer>
-</main>
+</div>
 
 <script>
 (() => {
@@ -237,8 +423,12 @@
   const EPS = 1e-9;
 
   const svg = document.getElementById("diagram");
-  const result = document.getElementById("result");
+  const verdict = document.getElementById("verdict");
   const legend = document.getElementById("legend");
+  const stats = document.getElementById("stats");
+  const dStep = document.getElementById("dStep");
+  const dTag = document.getElementById("dTag");
+
   const inputs = {
     srcW: document.getElementById("srcW"),
     srcH: document.getElementById("srcH"),
@@ -247,6 +437,7 @@
     seam: document.getElementById("seam"),
   };
 
+  // ── helpers ─────────────────────────────────────────────────
   function el(tag, attrs = {}, parent = svg, text) {
     const e = document.createElementNS(SVG_NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -262,687 +453,678 @@
     return n.toFixed(2);
   }
 
-  // ──────────────────────────────────────────────────────────────────
-  // Analysis
-  // ──────────────────────────────────────────────────────────────────
+  function signedTxt(n) {
+    if (Math.abs(n) < 0.005) return "0";
+    return (n >= 0 ? "+" : "−") + fmt(Math.abs(n));
+  }
 
+  // ──────────────────────────────────────────────────────────
+  // Math (preserved verbatim from v1)
+  // ──────────────────────────────────────────────────────────
   function analyze(a, b, c, d, s) {
     if (!(a > 0 && b > 0 && c > 0 && d > 0)) {
-      return { feasible: false, reason: "All dimensions must be positive numbers." };
+      return { feasible: false, reason: "Enter positive numbers." };
     }
     if (s < 0) s = 0;
 
     function tryOrientation(sw, sh, rotated) {
-      // Auto-pass: target fits inside source. No cut, no stitching, no seam allowance.
       if (c <= sw + EPS && d <= sh + EPS) {
         return {
-          feasible: true,
-          mode: "noCut",
-          rotated,
-          sourceW: sw, sourceH: sh,
-          targetW: c, targetH: d,
+          feasible: true, mode: "noCut", rotated,
+          sourceW: sw, sourceH: sh, targetW: c, targetH: d,
           achievedW: sw, achievedH: sh,
-          slideDist: 0, linearOffset: 0,
-          scrapArea: sw * sh - c * d,
-          cutSum: c / sw + d / sh,
-          seamUsed: 0, k: 1,
+          slideDist: 0, scrapArea: sw * sh - c * d,
+          cutSum: c / sw + d / sh, seamUsed: 0, k: 1,
         };
       }
-
-      // Seam allowance shrinks each effective triangle by factor k.
       const diag = Math.sqrt(sw * sw + sh * sh);
       const k = 1 - s * diag / (sw * sh);
-      if (k <= EPS) {
-        // Seam allowance is larger than the triangle — degenerate.
-        return null;
-      }
-
+      if (k <= EPS) return null;
       const sum = c / sw + d / sh;
       const limit = 2 * k;
       if (sum <= limit + EPS) {
         let achievedW, achievedH, slideDir;
         if (c > sw + EPS) {
-          // Widening: slide so new width = c, achieved height = sh(2k - c/sw).
           achievedW = c;
           achievedH = sh * (limit - c / sw);
           slideDir = "widen";
         } else {
-          // d > sh: heighten.
           achievedW = sw * (limit - d / sh);
           achievedH = d;
           slideDir = "heighten";
         }
-
-        // Slide vector = motion of T2's right angle from source (sw, sh) to slid (achievedW, achievedH).
-        const Vx = achievedW - sw;
-        const Vy = achievedH - sh;
-        const slideDist = Math.sqrt(Vx * Vx + Vy * Vy);
-        // linearOffset: how much taller/wider the finished result is than the source.
-        const linearOffset = slideDir === "widen"
-          ? Math.abs(c - sw)
-          : Math.abs(d - sh);
-
+        const Vx = achievedW - sw, Vy = achievedH - sh;
         return {
-          feasible: true,
-          mode: "cut",
-          rotated,
-          sourceW: sw, sourceH: sh,
-          targetW: c, targetH: d,
-          achievedW, achievedH,
-          slideDir, slideDist, linearOffset,
+          feasible: true, mode: "cut", rotated,
+          sourceW: sw, sourceH: sh, targetW: c, targetH: d,
+          achievedW, achievedH, slideDir,
+          slideDist: Math.sqrt(Vx * Vx + Vy * Vy),
+          horizontalOffset: c - sw, verticalOffset: d - sh,
           scrapArea: sw * sh - c * d,
-          cutSum: sum,
-          seamUsed: s, k,
+          cutSum: sum, seamUsed: s, k,
         };
       }
       return null;
     }
 
     const asIs = tryOrientation(a, b, false);
-    const rot = tryOrientation(b, a, true);
+    const rot  = tryOrientation(b, a, true);
     const candidates = [asIs, rot].filter(Boolean);
 
     if (candidates.length === 0) {
-      const diagAsIs = Math.sqrt(a * a + b * b);
-      const diagRot = Math.sqrt(b * b + a * a); // same value
-      const kAsIs = 1 - s * diagAsIs / (a * b);
-      const kRot = 1 - s * diagRot / (b * a);
+      const diag = Math.sqrt(a * a + b * b);
+      const k1 = 1 - s * diag / (a * b);
+      const k2 = 1 - s * diag / (b * a);
       return {
         feasible: false,
-        reason: s > 0
-          ? `Target rectangle is too large in both orientations once the ${fmt(s)}-unit seam allowance is taken from the cut.`
-          : "Target rectangle is too large in both dimensions for any cut-and-slide of the original.",
-        sumAsIs: c / a + d / b,
-        sumRot: c / b + d / a,
-        limitAsIs: 2 * kAsIs,
-        limitRot: 2 * kRot,
+        reason: "Target exceeds the limit in both orientations.",
+        sumAsIs: c / a + d / b, sumRot: c / b + d / a,
+        limitAsIs: 2 * k1, limitRot: 2 * k2,
         a, b, c, d, s,
       };
     }
-
     candidates.sort((x, y) => {
       if (x.mode !== y.mode) return x.mode === "noCut" ? -1 : 1;
       if (Math.abs(x.scrapArea - y.scrapArea) > EPS) return x.scrapArea - y.scrapArea;
       return x.rotated ? 1 : -1;
     });
-
     const best = candidates[0];
     best.otherWorks = candidates.length > 1;
     return best;
   }
 
-  // ──────────────────────────────────────────────────────────────────
-  // Result text
-  // ──────────────────────────────────────────────────────────────────
+  // ──────────────────────────────────────────────────────────
+  // Verdict & stats
+  // ──────────────────────────────────────────────────────────
+  function renderVerdict(a, b, c, d, ana) {
+    verdict.classList.remove("ok", "no");
 
-  function renderResult(a, b, c, d, ana) {
-    result.classList.remove("feasible", "infeasible");
     if (!ana.feasible) {
-      result.classList.add("infeasible");
-      let extra = "";
-      if (ana.sumAsIs != null) {
-        const limitNote = ana.s > 0
-          ? `(with ${fmt(ana.s)}-unit seam allowance, the limit drops from 2 to <span class="num">${fmt(ana.limitAsIs)}</span> / <span class="num">${fmt(ana.limitRot)}</span>)`
-          : `(limit is 2)`;
-        extra = `<p>As-is: c/a + d/b = <span class="num">${fmt(ana.sumAsIs)}</span>. Rotated 90°: c/b + d/a = <span class="num">${fmt(ana.sumRot)}</span>. ${limitNote} — both exceed the limit.</p>`;
-      }
-      result.innerHTML = `
-        <h2><span class="verdict-icon">✗</span>Not possible</h2>
-        <div class="details">
-          <p>${ana.reason}</p>
-          ${extra}
+      verdict.classList.add("no");
+      verdict.innerHTML = `
+        <div class="verdict-head">
+          <span class="v-dot"></span>
+          <span class="v-title">Not possible</span>
+        </div>
+        <div class="v-body">
+          <p>${ana.reason}${ana.sumAsIs != null
+            ? ` <span class="n">${fmt(ana.sumAsIs)}</span> / <span class="n">${fmt(ana.sumRot)}</span> · limit <span class="n">${fmt(ana.limitAsIs)}</span>`
+            : ""}</p>
         </div>`;
+      stats.hidden = true;
+      stats.innerHTML = "";
       return;
     }
 
-    result.classList.add("feasible");
+    verdict.classList.add("ok");
 
     if (ana.mode === "noCut") {
-      const orientNote = ana.rotated
-        ? `Rotate the original 90° (it becomes ${fmt(ana.sourceW)} × ${fmt(ana.sourceH)}).`
-        : `Use the original as-is.`;
-      result.innerHTML = `
-        <h2><span class="verdict-icon">✓</span>Possible — no diagonal cut needed</h2>
-        <div class="details">
-          <p>${orientNote} The desired rectangle (<span class="num">${fmt(c)} × ${fmt(d)}</span>) fits entirely inside; just trim the excess.</p>
-          <p>Trim waste: <span class="num">${fmt(ana.scrapArea)}</span> sq units (<span class="num">${fmt(ana.scrapArea / (a * b) * 100)}%</span> of source).</p>
-        </div>`;
+      const orient = ana.rotated ? "Rotate 90°, then trim." : "Trim to size.";
+      verdict.innerHTML = `
+        <div class="verdict-head">
+          <span class="v-dot"></span>
+          <span class="v-title">No cut needed</span>
+        </div>
+        <div class="v-body"><p>${orient}</p></div>`;
+      renderStats(ana, /* noCut */ true);
       return;
     }
 
-    // mode === "cut"
     const sw = ana.sourceW, sh = ana.sourceH;
-    const orientNote = ana.rotated
-      ? `<strong>Rotate the original 90° first</strong> (so it sits ${fmt(sw)} wide × ${fmt(sh)} tall), then`
-      : `<strong>Keep the original as-is</strong> (${fmt(sw)} wide × ${fmt(sh)} tall), then`;
+    const orient = ana.rotated ? "Rotate 90°, cut the diagonal" : "Cut the diagonal";
+    const dir = ana.slideDir === "widen"
+      ? `widens to <span class="n">${fmt(ana.achievedW)} × ${fmt(ana.achievedH)}</span>; trim top.`
+      : `heightens to <span class="n">${fmt(ana.achievedW)} × ${fmt(ana.achievedH)}</span>; trim right.`;
+    const exact = Math.abs(ana.cutSum - 2 * ana.k) < 0.005 ? " <em>Exact fit.</em>" : "";
 
-    const offsetLabel = ana.slideDir === "heighten" ? "vertical" : "horizontal";
-    const dirNote = ana.slideDir === "widen"
-      ? `widening: after stitching, the piece measures ${fmt(ana.achievedW)} × ${fmt(ana.achievedH)} — trim the top down to ${fmt(ana.targetH)}.`
-      : `heightening: after stitching, the piece measures ${fmt(ana.achievedW)} × ${fmt(ana.achievedH)} — trim the right down to ${fmt(ana.targetW)}.`;
+    verdict.innerHTML = `
+      <div class="verdict-head">
+        <span class="v-dot"></span>
+        <span class="v-title">Possible</span>
+      </div>
+      <div class="v-body">
+        <p>${orient}, slide <span class="n">${fmt(ana.slideDist)}</span>. Result ${dir}${exact}</p>
+      </div>`;
 
-    const exactNote = Math.abs(ana.cutSum - 2 * ana.k) < 0.005
-      ? ` This is an <em>exact</em> fit — no extra trimming after the slide.`
-      : "";
+    renderStats(ana, false);
+  }
 
-    const seamNote = ana.seamUsed > 0
-      ? `<p>With <span class="num">${fmt(ana.seamUsed)}</span>-unit seam allowance per side, the achievable limit is c/a + d/b ≤ <span class="num">${fmt(2 * ana.k)}</span> (vs. 2 without seam). Your target's ratio: <span class="num">${fmt(ana.cutSum)}</span>.</p>`
-      : "";
-
-    result.innerHTML = `
-      <h2><span class="verdict-icon">✓</span>Possible — cut along the diagonal &amp; stitch</h2>
-      <div class="details">
-        <p>${orientNote} cut corner-to-corner (cut length: <span class="num">${fmt(Math.sqrt(sw * sw + sh * sh))}</span> units).</p>
-        <p>Slide one triangle along the cut: <span class="num">${fmt(ana.slideDist)}</span> units diagonally, which opens a <span class="num">${fmt(ana.linearOffset)}</span>-unit ${offsetLabel} gap — ${dirNote}${exactNote}</p>
-        ${seamNote}
-        <p>Total scrap: <span class="num">${fmt(ana.scrapArea)}</span> sq units (<span class="num">${fmt(ana.scrapArea / (sw * sh) * 100)}%</span> of source).</p>
+  function renderStats(ana, noCut) {
+    const sw = ana.sourceW, sh = ana.sourceH;
+    const wastePct = ana.scrapArea / (sw * sh) * 100;
+    stats.hidden = false;
+    stats.innerHTML = `
+      <div class="stat">
+        <span class="k">Slide</span>
+        <span class="v">${noCut ? "—" : fmt(ana.slideDist)}</span>
+      </div>
+      <div class="stat">
+        <span class="k">Ratio</span>
+        <span class="v">${fmt(ana.cutSum)} <span style="color:var(--ink-3); font-size:11px;">/ ${fmt(2 * ana.k)}</span></span>
+      </div>
+      <div class="stat">
+        <span class="k">Waste</span>
+        <span class="v">${fmt(wastePct)}<span style="color:var(--ink-3); font-size:11px;">%</span></span>
       </div>`;
   }
 
-  // ──────────────────────────────────────────────────────────────────
-  // Diagram
-  // ──────────────────────────────────────────────────────────────────
-
-  // Color palette
-  const COLORS = {
-    sourceFill: "#faf6ef",
-    sourceStroke: "#444",
-    cutLine: "#c62828",
-    tri1Fill: "rgba(74, 134, 232, 0.35)",
-    tri1Stroke: "#1e58b8",
-    tri2Fill: "rgba(232, 134, 74, 0.35)",
-    tri2Stroke: "#b85a1e",
-    achievedStroke: "#888",
-    targetStroke: "#1b5e20",
-    targetFill: "rgba(46, 125, 50, 0.07)",
-    scrapHatch: "#c62828",
-    slideArrow: "#7d3cbe",
-    bracket: "#00695c",
-    dimText: "#444",
-    dimLine: "#999",
-  };
-
-  function setupHatchPattern() {
-    let defs = svg.querySelector("defs");
-    if (!defs) {
-      defs = el("defs", {}, svg);
+  function setHeader(ana) {
+    if (!ana.feasible) {
+      dStep.textContent = "Out of bounds";
+      dTag.textContent = "—";
+    } else if (ana.mode === "noCut") {
+      dStep.textContent = ana.rotated ? "Rotate · Trim" : "Trim";
+      dTag.textContent = `${fmt(ana.targetW)} × ${fmt(ana.targetH)}`;
     } else {
-      defs.innerHTML = "";
+      dStep.textContent = ana.rotated ? "Rotate · Cut · Slide · Trim" : "Cut · Slide · Trim";
+      dTag.textContent = `${fmt(ana.targetW)} × ${fmt(ana.targetH)}`;
     }
-    const pat = el("pattern", {
-      id: "scrapHatch",
-      width: 8, height: 8,
-      patternUnits: "userSpaceOnUse",
-      patternTransform: "rotate(45)",
-    }, defs);
-    el("rect", { width: 8, height: 8, fill: "rgba(198, 40, 40, 0.10)" }, pat);
-    el("line", {
-      x1: 0, y1: 0, x2: 0, y2: 8,
-      stroke: COLORS.scrapHatch, "stroke-width": 1.2, opacity: 0.55,
-    }, pat);
+  }
 
-    // Arrowhead for slide vector
-    const marker = el("marker", {
-      id: "arrowhead",
-      viewBox: "0 0 10 10",
-      refX: 8, refY: 5,
-      markerWidth: 6, markerHeight: 6,
-      orient: "auto-start-reverse",
+  // ──────────────────────────────────────────────────────────
+  // Diagram styling
+  // ──────────────────────────────────────────────────────────
+  const INK = "#18181b";
+  const INK_2 = "#52525b";
+  const INK_3 = "#a1a1aa";
+  const RULE = "#d4d4d8";
+  const SURFACE = "#ffffff";
+  const ACCENT = "#b04e1a";
+  const ACCENT_SOFT = "rgba(176, 78, 26, 0.08)";
+  const TRI1_FILL = "rgba(24, 24, 27, 0.04)";
+  const TRI2_FILL = "rgba(176, 78, 26, 0.06)";
+  const SCRAP_FILL = "rgba(154, 40, 40, 0.06)";
+
+  function setupDefs() {
+    let defs = svg.querySelector("defs");
+    if (!defs) defs = el("defs", {}, svg);
+    else defs.innerHTML = "";
+
+    // Diagonal-line scrap pattern (very subtle)
+    const ps = el("pattern", {
+      id: "scrap", width: 5, height: 5,
+      patternUnits: "userSpaceOnUse", patternTransform: "rotate(-45)",
     }, defs);
-    el("path", {
-      d: "M0,0 L10,5 L0,10 z",
-      fill: COLORS.slideArrow,
-    }, marker);
+    el("rect", { width: 5, height: 5, fill: "rgba(154, 40, 40, 0.04)" }, ps);
+    el("line", { x1: 0, y1: 0, x2: 0, y2: 5, stroke: "#9a2828", "stroke-width": 0.5, opacity: 0.45 }, ps);
+
+    // Slide arrow marker
+    const m = el("marker", {
+      id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5,
+      markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse",
+    }, defs);
+    el("path", { d: "M0,1 L10,5 L0,9 z", fill: ACCENT }, m);
   }
 
   function renderDiagram(a, b, c, d, ana) {
     svg.innerHTML = "";
     legend.innerHTML = "";
-    setupHatchPattern();
+    setupDefs();
 
     if (!ana.feasible) {
       renderInfeasible(a, b, c, d, ana);
       return;
     }
-
-    if (ana.mode === "noCut") {
-      renderNoCut(ana);
-    } else {
-      renderCut(ana);
-    }
+    renderTwoPanel(ana);
   }
 
-  // Combined scale across both panels: ensures the source rect and the slid
-  // configuration share the same units-to-pixel ratio so the eye compares them.
+  // Use a 900×460 viewBox. Two 430-wide panels with 20px gutter between.
   function combinedScale(ana, panelW, panelH) {
     const sw = ana.sourceW, sh = ana.sourceH;
-    // Source panel needs to fit (sw, sh).
-    // Slid panel needs to fit the bbox of T1 ∪ T2 (and target rect).
     let slidW, slidH;
     if (ana.mode === "noCut") {
-      slidW = sw;
-      slidH = sh;
+      slidW = sw; slidH = sh;
     } else if (ana.slideDir === "widen") {
-      // bbox: x ∈ [0, aw],  y ∈ [sh(1 - aw/sw), sh] → width = aw, height = sh * aw / sw
       slidW = ana.achievedW;
       slidH = sh * ana.achievedW / sw;
     } else {
-      // heighten: x ∈ [sw(1 - ah/sh), sw], y ∈ [0, ah] → width = sw*ah/sh, height = ah
       slidW = sw * ana.achievedH / sh;
       slidH = ana.achievedH;
     }
-    const padding = 60;
-    const sxSrc = (panelW - 2 * padding) / sw;
-    const sySrc = (panelH - 2 * padding) / sh;
-    const sxSlid = (panelW - 2 * padding) / slidW;
-    const sySlid = (panelH - 2 * padding) / slidH;
-    return Math.min(sxSrc, sySrc, sxSlid, sySlid);
+    const padding = 70;
+    return Math.min(
+      (panelW - 2 * padding) / sw,
+      (panelH - 2 * padding) / sh,
+      (panelW - 2 * padding) / slidW,
+      (panelH - 2 * padding) / slidH,
+    );
   }
 
-  // ── Source-rect panel (left) ──────────────────────────────────────
+  // ── Source panel (left) ────────────────────────────────────
   function drawSourcePanel(originX, originY, panelW, panelH, ana, scale) {
     const sw = ana.sourceW, sh = ana.sourceH;
-    const rectPxW = sw * scale;
-    const rectPxH = sh * scale;
+    const rectW = sw * scale, rectH = sh * scale;
     const cx = originX + panelW / 2;
-    const cy = originY + panelH / 2 + 8; // nudge for title
-    const rx = cx - rectPxW / 2;
-    const ry = cy - rectPxH / 2;
+    const cy = originY + panelH / 2 + 10;
+    const rx = cx - rectW / 2, ry = cy - rectH / 2;
 
-    // Math-to-pixel (y flipped)
     const px = mx => rx + mx * scale;
     const py = my => ry + (sh - my) * scale;
 
-    // Panel title
+    // Title
     el("text", {
-      x: originX + panelW / 2, y: originY + 22,
-      "text-anchor": "middle",
-      "font-size": 14, "font-weight": 600,
+      x: originX + 4, y: originY + 16,
+      "font-size": 11, "font-weight": 500,
+      fill: INK_3, "letter-spacing": "0.08em",
+      class: "label-mono",
+      "text-transform": "uppercase",
     }, svg, ana.mode === "noCut"
-      ? (ana.rotated ? "Original (rotate 90° first)" : "Original")
-      : (ana.rotated ? "Step 1: rotate 90° + cut diagonally" : "Step 1: cut along the diagonal"));
+        ? (ana.rotated ? "01 · ROTATE" : "01 · ORIGINAL")
+        : (ana.rotated ? "01 · ROTATE & CUT" : "01 · CUT"));
 
-    // Rectangle
+    // Rectangle (white surface, hairline border)
     el("rect", {
-      x: rx, y: ry, width: rectPxW, height: rectPxH,
-      fill: COLORS.sourceFill, stroke: COLORS.sourceStroke, "stroke-width": 2,
+      x: rx, y: ry, width: rectW, height: rectH,
+      fill: "#fdfcfa", stroke: INK, "stroke-width": 1,
     }, svg);
 
     if (ana.mode !== "noCut") {
-      // Diagonal cut (anti-diagonal: from (sw,0) bottom-right to (0,sh) top-left)
+      // Diagonal cut (accent, thin solid line)
       el("line", {
-        x1: px(sw), y1: py(0),
-        x2: px(0), y2: py(sh),
-        stroke: COLORS.cutLine, "stroke-width": 2.5,
-        "stroke-dasharray": "8 5",
+        x1: px(sw), y1: py(0), x2: px(0), y2: py(sh),
+        stroke: ACCENT, "stroke-width": 1.2,
       }, svg);
 
-      // "Cut" label near middle of diagonal
+      // small accent dot at endpoints
+      el("circle", { cx: px(sw), cy: py(0), r: 2.2, fill: ACCENT }, svg);
+      el("circle", { cx: px(0), cy: py(sh), r: 2.2, fill: ACCENT }, svg);
+
+      // cut length label, centered, perpendicular to cut
       const midPx = (px(0) + px(sw)) / 2;
       const midPy = (py(0) + py(sh)) / 2;
-      // Offset perpendicular to diagonal direction so label sits above
       const ang = Math.atan2(py(sh) - py(0), px(0) - px(sw));
-      const offX = -12 * Math.sin(ang);
-      const offY = 12 * Math.cos(ang);
+      const ox = -14 * Math.sin(ang);
+      const oy =  14 * Math.cos(ang);
+      const cutLabel = `Ø ${fmt(Math.sqrt(sw * sw + sh * sh))}`;
+      // halo
+      el("rect", {
+        x: midPx + ox - 26, y: midPy + oy - 8,
+        width: 52, height: 14,
+        fill: SURFACE, stroke: "none",
+      }, svg);
       el("text", {
-        x: midPx + offX, y: midPy + offY,
-        "text-anchor": "middle", "dominant-baseline": "middle",
-        "font-size": 12, "font-weight": 600, fill: COLORS.cutLine,
-        transform: `rotate(${ang * 180 / Math.PI - 0} ${midPx + offX} ${midPy + offY})`,
-      }, svg, `cut (${fmt(Math.sqrt(sw * sw + sh * sh))})`);
+        x: midPx + ox, y: midPy + oy + 3,
+        "text-anchor": "middle",
+        "font-size": 11, fill: ACCENT, "font-weight": 500,
+        class: "label-mono",
+      }, svg, cutLabel);
     }
 
-    // Dimensions
-    drawDimLabel(rx + rectPxW / 2, ry + rectPxH + 18, fmt(sw), "below");
-    drawDimLabel(rx - 14, ry + rectPxH / 2, fmt(sh), "left");
+    // Width dim below
+    drawDimBelow(rx, rx + rectW, ry + rectH, fmt(sw));
+    // Height dim left
+    drawDimLeft(ry, ry + rectH, rx, fmt(sh));
   }
 
-  // ── Slid-config panel (right) ─────────────────────────────────────
+  // ── Slid panel (right) ─────────────────────────────────────
   function drawSlidPanel(originX, originY, panelW, panelH, ana, scale) {
     const sw = ana.sourceW, sh = ana.sourceH;
     const aw = ana.achievedW, ah = ana.achievedH;
     const tw = ana.targetW, th = ana.targetH;
 
-    // Bbox of triangles + achievable in MATH coords.
     let bbMinX, bbMaxX, bbMinY, bbMaxY;
     if (ana.mode === "noCut") {
-      bbMinX = 0; bbMaxX = sw;
-      bbMinY = 0; bbMaxY = sh;
+      bbMinX = 0; bbMaxX = sw; bbMinY = 0; bbMaxY = sh;
     } else if (ana.slideDir === "widen") {
-      bbMinX = 0;            bbMaxX = aw;
-      bbMinY = sh * (1 - aw / sw); // negative
+      bbMinX = 0; bbMaxX = aw;
+      bbMinY = sh * (1 - aw / sw);
       bbMaxY = sh;
     } else {
-      bbMinX = sw * (1 - ah / sh); // negative
-      bbMaxX = sw;
+      bbMinX = sw * (1 - ah / sh); bbMaxX = sw;
       bbMinY = 0; bbMaxY = ah;
     }
     const bbW = bbMaxX - bbMinX;
     const bbH = bbMaxY - bbMinY;
-
-    const drawPxW = bbW * scale;
-    const drawPxH = bbH * scale;
+    const drawW = bbW * scale, drawH = bbH * scale;
     const cx = originX + panelW / 2;
-    const cy = originY + panelH / 2 + 8;
-    const bbox0X = cx - drawPxW / 2;
-    const bbox0Y = cy - drawPxH / 2;
+    const cy = originY + panelH / 2 + 10;
+    const x0 = cx - drawW / 2;
+    const y0 = cy - drawH / 2;
 
-    // Math-to-pixel transforms (y flipped).
-    // Math point (mx, my) → SVG (bbox0X + (mx - bbMinX)*scale, bbox0Y + (bbMaxY - my)*scale)
-    const px = mx => bbox0X + (mx - bbMinX) * scale;
-    const py = my => bbox0Y + (bbMaxY - my) * scale;
+    const px = mx => x0 + (mx - bbMinX) * scale;
+    const py = my => y0 + (bbMaxY - my) * scale;
 
-    // Panel title
+    // Title
     el("text", {
-      x: originX + panelW / 2, y: originY + 22,
-      "text-anchor": "middle",
-      "font-size": 14, "font-weight": 600,
-    }, svg, ana.mode === "noCut" ? "Just trim — desired rectangle in green" : "Step 2: slide & trim — desired rectangle in green");
+      x: originX + 4, y: originY + 16,
+      "font-size": 11, "font-weight": 500,
+      fill: INK_3, "letter-spacing": "0.08em",
+      class: "label-mono",
+    }, svg, ana.mode === "noCut" ? "02 · TRIM" : "02 · SLIDE & TRIM");
 
     if (ana.mode === "noCut") {
-      // Source rect outline
       el("rect", {
         x: px(0), y: py(sh),
         width: sw * scale, height: sh * scale,
-        fill: COLORS.sourceFill, stroke: COLORS.sourceStroke, "stroke-width": 2,
+        fill: "#fdfcfa", stroke: INK, "stroke-width": 1,
       }, svg);
 
-      // Scrap regions = parts of source outside target rect (placed at bottom-left of source)
-      // Strip on the right: x ∈ [tw, sw], y ∈ [0, sh]
       if (sw - tw > EPS) {
         el("rect", {
           x: px(tw), y: py(sh),
           width: (sw - tw) * scale, height: sh * scale,
-          fill: "url(#scrapHatch)", stroke: "none",
+          fill: "url(#scrap)", stroke: "none",
         }, svg);
       }
-      // Strip on top: x ∈ [0, tw], y ∈ [th, sh]
       if (sh - th > EPS) {
         el("rect", {
           x: px(0), y: py(sh),
           width: tw * scale, height: (sh - th) * scale,
-          fill: "url(#scrapHatch)", stroke: "none",
+          fill: "url(#scrap)", stroke: "none",
         }, svg);
       }
 
-      // Target rect outline (lower-left corner of source)
+      // Target (bold)
       el("rect", {
         x: px(0), y: py(th),
         width: tw * scale, height: th * scale,
-        fill: COLORS.targetFill, stroke: COLORS.targetStroke,
-        "stroke-width": 3,
+        fill: ACCENT_SOFT, stroke: INK, "stroke-width": 1.6,
       }, svg);
 
-      drawDimLabel(px(tw / 2), py(0) + 18, fmt(tw), "below");
-      drawDimLabel(px(0) - 14, py(th / 2), fmt(th), "left");
+      drawDimBelow(px(0), px(tw), py(0), fmt(tw));
+      drawDimLeft(py(th), py(0), px(0), fmt(th));
       return;
     }
 
-    // mode === "cut"
-    // Triangle T1: vertices (0,0), (sw,0), (0,sh). Lower-left of achievable rect.
-    const t1Points = [[0, 0], [sw, 0], [0, sh]];
-    // Triangle T2: vertices (aw, ah), (aw - sw, ah), (aw, ah - sh).
-    const t2Points = [[aw, ah], [aw - sw, ah], [aw, ah - sh]];
+    // Cut mode
+    const t1 = [[0, 0], [sw, 0], [0, sh]];
+    const t2 = [[aw, ah], [aw - sw, ah], [aw, ah - sh]];
+    const polyStr = pts => pts.map(([mx, my]) => `${px(mx)},${py(my)}`).join(" ");
 
-    function polyStr(pts) {
-      return pts.map(([mx, my]) => `${px(mx)},${py(my)}`).join(" ");
-    }
+    // Triangles — distinguished by subtle fills
+    el("polygon", {
+      points: polyStr(t1),
+      fill: TRI1_FILL, stroke: INK, "stroke-width": 1,
+    }, svg);
+    el("polygon", {
+      points: polyStr(t2),
+      fill: TRI2_FILL, stroke: ACCENT, "stroke-width": 1,
+    }, svg);
 
-    // Slide scrap regions = parts of T1 and T2 outside achievable rect.
-    // For widen: T1 above y = ah (y > ah → outside rect's top); T2 below y = 0.
-    // For heighten: T1 to the right of x = aw; T2 to the left of x = 0.
-    // We compute scrap polygons analytically:
-
+    // Scrap polys (triangle parts outside the achievable rect)
     let scrapPolys = [];
     if (ana.slideDir === "widen") {
-      // T1 above y = ah: bounded by y = ah, the y-axis (x = 0), and the hypotenuse y = -(sh/sw)x + sh.
-      // Intersection of hypotenuse with y = ah: x = sw*(sh - ah)/sh = sw - sw*ah/sh.
       const xInt = sw - sw * ah / sh;
-      if (xInt > EPS && sh > ah + EPS) {
-        scrapPolys.push([[0, ah], [0, sh], [xInt, ah]]);
-      }
-      // T2 below y = 0: triangle bounded by y = 0, x = aw, and T2's hypotenuse.
-      // T2 hypotenuse from (aw - sw, ah) to (aw, ah - sh). Line: y - ah = -(sh/sw)(x - (aw - sw))
-      // Set y = 0: ah = (sh/sw)(x - aw + sw), so x = aw - sw + sw*ah/sh.
+      if (xInt > EPS && sh > ah + EPS) scrapPolys.push([[0, ah], [0, sh], [xInt, ah]]);
       const xInt2 = aw - sw + sw * ah / sh;
-      if (xInt2 < aw - EPS) {
-        scrapPolys.push([[xInt2, 0], [aw, 0], [aw, ah - sh]]);
-      }
+      if (xInt2 < aw - EPS) scrapPolys.push([[xInt2, 0], [aw, 0], [aw, ah - sh]]);
     } else {
-      // T1 to the right of x = aw: bounded by x = aw, y = 0, and hypotenuse.
-      // Hypotenuse y = -(sh/sw)x + sh. At x = aw: y = sh - sh*aw/sw.
       const yInt = sh - sh * aw / sw;
-      if (yInt > EPS) {
-        scrapPolys.push([[aw, 0], [sw, 0], [aw, yInt]]);
-      }
-      // T2 to the left of x = 0: bounded by x = 0, y = ah, and T2's hypotenuse.
-      // At x = 0: y - ah = -(sh/sw)(0 - aw + sw) → y = ah - (sh/sw)(sw - aw) = ah - sh + sh*aw/sw.
+      if (yInt > EPS) scrapPolys.push([[aw, 0], [sw, 0], [aw, yInt]]);
       const yInt2 = ah - sh + sh * aw / sw;
-      if (yInt2 < ah - EPS) {
-        scrapPolys.push([[aw - sw, ah], [0, ah], [0, yInt2]]);
-      }
+      if (yInt2 < ah - EPS) scrapPolys.push([[aw - sw, ah], [0, ah], [0, yInt2]]);
     }
-
-    // Draw scrap regions first (so triangles overlay only the in-rect parts later — but
-    // here we want to show scrap clearly hatched, so order: triangles -> hatch over scrap parts).
-    // Approach: draw triangles fully, then overlay hatched scrap polygons.
-
-    // Triangles
-    el("polygon", {
-      points: polyStr(t1Points),
-      fill: COLORS.tri1Fill,
-      stroke: COLORS.tri1Stroke, "stroke-width": 1.5,
-    }, svg);
-    el("polygon", {
-      points: polyStr(t2Points),
-      fill: COLORS.tri2Fill,
-      stroke: COLORS.tri2Stroke, "stroke-width": 1.5,
-    }, svg);
-
-    // Hatch the slide-scrap polygons on top
     for (const poly of scrapPolys) {
       el("polygon", {
         points: polyStr(poly),
-        fill: "url(#scrapHatch)",
-        stroke: COLORS.scrapHatch,
-        "stroke-width": 1, "stroke-dasharray": "3 3",
+        fill: "url(#scrap)", stroke: "none",
       }, svg);
     }
 
-    // Achievable rect outline (thin dashed)
+    // Achievable outline (thin dashed)
     el("rect", {
       x: px(0), y: py(ah),
       width: aw * scale, height: ah * scale,
-      fill: "none",
-      stroke: COLORS.achievedStroke, "stroke-width": 1.2,
-      "stroke-dasharray": "4 3",
+      fill: "none", stroke: INK_3, "stroke-width": 0.7,
+      "stroke-dasharray": "3 3",
     }, svg);
 
-    // Trim scrap inside the achievable rect (strip from target to achievable)
+    // Trim strip (between achievable and target)
     if (ana.slideDir === "widen" && ah - th > EPS) {
-      // Strip on top: x ∈ [0, aw], y ∈ [th, ah]
       el("rect", {
         x: px(0), y: py(ah),
         width: aw * scale, height: (ah - th) * scale,
-        fill: "url(#scrapHatch)", stroke: "none",
-        opacity: 0.85,
+        fill: "url(#scrap)", stroke: "none",
       }, svg);
     } else if (ana.slideDir === "heighten" && aw - tw > EPS) {
-      // Strip on right: x ∈ [tw, aw], y ∈ [0, ah]
       el("rect", {
         x: px(tw), y: py(ah),
         width: (aw - tw) * scale, height: ah * scale,
-        fill: "url(#scrapHatch)", stroke: "none",
-        opacity: 0.85,
+        fill: "url(#scrap)", stroke: "none",
       }, svg);
     }
 
-    // Target rect outline (bold green)
+    // Target rect (bold)
     el("rect", {
       x: px(0), y: py(th),
       width: tw * scale, height: th * scale,
-      fill: COLORS.targetFill,
-      stroke: COLORS.targetStroke, "stroke-width": 3,
+      fill: ACCENT_SOFT, stroke: INK, "stroke-width": 1.6,
     }, svg);
 
-    // Diagonal slide arrow: from T2's "before" position (sw, sh) to its slid position (aw, ah).
+    // Slide arrow
     const ax1 = px(sw), ay1 = py(sh);
     const ax2 = px(aw), ay2 = py(ah);
     el("line", {
       x1: ax1, y1: ay1, x2: ax2, y2: ay2,
-      stroke: COLORS.slideArrow, "stroke-width": 2.5,
-      "marker-end": "url(#arrowhead)",
-      opacity: 0.9,
+      stroke: ACCENT, "stroke-width": 1.4,
+      "marker-end": "url(#arr)",
     }, svg);
-    // Diagonal distance label near arrow midpoint
+
+    // Slide label
     const amx = (ax1 + ax2) / 2;
     const amy = (ay1 + ay2) / 2;
     const slideAng = Math.atan2(ay2 - ay1, ax2 - ax1);
-    const offX = -14 * Math.sin(slideAng);
-    const offY = 14 * Math.cos(slideAng);
+    const ox = -13 * Math.sin(slideAng);
+    const oy =  13 * Math.cos(slideAng);
+    el("rect", {
+      x: amx + ox - 22, y: amy + oy - 8,
+      width: 44, height: 14, fill: SURFACE,
+    }, svg);
     el("text", {
-      x: amx + offX, y: amy + offY,
-      "text-anchor": "middle", "dominant-baseline": "middle",
-      "font-size": 11, "font-weight": 600, fill: COLORS.slideArrow,
-    }, svg, `diag: ${fmt(ana.slideDist)}`);
+      x: amx + ox, y: amy + oy + 3,
+      "text-anchor": "middle",
+      "font-size": 11, fill: ACCENT, "font-weight": 500,
+      class: "label-mono",
+    }, svg, `→ ${fmt(ana.slideDist)}`);
 
-    // Linear-offset bracket: vertical for heighten, horizontal for widen.
-    // Shows how much taller / wider the result is than the source.
-    const bracketColor = COLORS.bracket;
-    if (ana.slideDir === "heighten") {
-      // Vertical bracket just to the left of the figure (outside the bbox).
-      const bx = Math.max(originX + 14, px(bbMinX) - 18);
-      const yBot = py(sh);
-      const yTop = py(ah);
-      el("line", { x1: bx, y1: yBot, x2: bx, y2: yTop, stroke: bracketColor, "stroke-width": 2 }, svg);
-      el("line", { x1: bx - 5, y1: yBot, x2: bx + 5, y2: yBot, stroke: bracketColor, "stroke-width": 2 }, svg);
-      el("line", { x1: bx - 5, y1: yTop, x2: bx + 5, y2: yTop, stroke: bracketColor, "stroke-width": 2 }, svg);
+    // Horizontal & vertical offset brackets (source → target dimension shift).
+    // Placed outside the bbox so they don't fight the target dim labels.
+    const isWiden = ana.slideDir === "widen";
+
+    if (Math.abs(ana.horizontalOffset) > EPS) {
+      // Widen: bbox bottom is below py(0); place 22 below bbox bottom.
+      // Heighten: bbox bottom = py(0); push 44 below target's dim row.
+      const by = isWiden ? py(bbMinY) + 22 : py(0) + 46;
+      const xL = px(Math.min(sw, tw));
+      const xR = px(Math.max(sw, tw));
+      drawOffsetBracket(xL, xR, by, /*horizontal*/ true, signedTxt(ana.horizontalOffset));
+    }
+
+    if (Math.abs(ana.verticalOffset) > EPS) {
+      // Heighten: bbox left is left of px(0); place 22 left of bbox left.
+      // Widen: bbox left = px(0); push 46 left of target's dim column.
+      const bx = isWiden ? px(0) - 46 : px(bbMinX) - 22;
+      const yT = py(Math.max(sh, th));
+      const yB = py(Math.min(sh, th));
+      drawOffsetBracket(yT, yB, bx, /*horizontal*/ false, signedTxt(ana.verticalOffset));
+    }
+
+    // Target dimension labels
+    drawDimBelow(px(0), px(tw), py(0), fmt(tw));
+    drawDimLeft(py(th), py(0), px(0), fmt(th));
+  }
+
+  // Offset bracket — thin muted line with cream-halo signed label.
+  // Called as drawOffsetBracket(a, b, c, horiz, text) where (a,b) are the
+  // endpoints along the bracket's axis and c is the perpendicular coordinate.
+  function drawOffsetBracket(p1, p2, perp, horizontal, label) {
+    if (horizontal) {
+      el("line", { x1: p1, y1: perp, x2: p2, y2: perp, stroke: INK_2, "stroke-width": 0.9 }, svg);
+      el("line", { x1: p1, y1: perp - 3, x2: p1, y2: perp + 3, stroke: INK_2, "stroke-width": 0.9 }, svg);
+      el("line", { x1: p2, y1: perp - 3, x2: p2, y2: perp + 3, stroke: INK_2, "stroke-width": 0.9 }, svg);
+      const mid = (p1 + p2) / 2;
+      el("rect", { x: mid - 22, y: perp + 4, width: 44, height: 14, fill: SURFACE }, svg);
       el("text", {
-        x: bx - 9, y: (yTop + yBot) / 2,
-        "text-anchor": "end", "dominant-baseline": "middle",
-        "font-size": 11, "font-weight": 700, fill: bracketColor,
-      }, svg, `+${fmt(ana.linearOffset)}`);
+        x: mid, y: perp + 14,
+        "text-anchor": "middle",
+        "font-size": 10.5, fill: INK_2, "font-weight": 500,
+        class: "label-mono",
+      }, svg, label);
     } else {
-      // Horizontal bracket just below the figure (below the bbox).
-      const by = Math.min(originY + panelH - 16, py(bbMinY) + 18);
-      const xL = px(sw);
-      const xR = px(aw);
-      el("line", { x1: xL, y1: by, x2: xR, y2: by, stroke: bracketColor, "stroke-width": 2 }, svg);
-      el("line", { x1: xL, y1: by - 5, x2: xL, y2: by + 5, stroke: bracketColor, "stroke-width": 2 }, svg);
-      el("line", { x1: xR, y1: by - 5, x2: xR, y2: by + 5, stroke: bracketColor, "stroke-width": 2 }, svg);
+      el("line", { x1: perp, y1: p1, x2: perp, y2: p2, stroke: INK_2, "stroke-width": 0.9 }, svg);
+      el("line", { x1: perp - 3, y1: p1, x2: perp + 3, y2: p1, stroke: INK_2, "stroke-width": 0.9 }, svg);
+      el("line", { x1: perp - 3, y1: p2, x2: perp + 3, y2: p2, stroke: INK_2, "stroke-width": 0.9 }, svg);
+      const mid = (p1 + p2) / 2;
+      el("rect", { x: perp - 34, y: mid - 7, width: 30, height: 14, fill: SURFACE }, svg);
       el("text", {
-        x: (xL + xR) / 2, y: by + 12,
-        "text-anchor": "middle", "dominant-baseline": "hanging",
-        "font-size": 11, "font-weight": 700, fill: bracketColor,
-      }, svg, `+${fmt(ana.linearOffset)}`);
+        x: perp - 6, y: mid + 3,
+        "text-anchor": "end",
+        "font-size": 10.5, fill: INK_2, "font-weight": 500,
+        class: "label-mono",
+      }, svg, label);
     }
-
-    // Dimension labels: target rect
-    drawDimLabel(px(tw / 2), py(0) + 18, fmt(tw), "below");
-    drawDimLabel(px(0) - 14, py(th / 2), fmt(th), "left");
   }
 
-  function drawDimLabel(x, y, text, side) {
-    const attrs = {
-      x, y,
-      "font-size": 12,
-      fill: COLORS.dimText,
-      "font-weight": 600,
-    };
-    if (side === "below") {
-      attrs["text-anchor"] = "middle";
-      attrs["dominant-baseline"] = "hanging";
-    } else if (side === "left") {
-      attrs["text-anchor"] = "end";
-      attrs["dominant-baseline"] = "middle";
-    }
-    el("text", attrs, svg, text);
+  function drawDimBelow(xL, xR, yRect, text) {
+    const y = yRect + 22;
+    el("line", { x1: xL, y1: yRect + 6, x2: xL, y2: y, stroke: INK_3, "stroke-width": 0.7 }, svg);
+    el("line", { x1: xR, y1: yRect + 6, x2: xR, y2: y, stroke: INK_3, "stroke-width": 0.7 }, svg);
+    el("line", { x1: xL, y1: y, x2: xR, y2: y, stroke: INK_2, "stroke-width": 0.8 }, svg);
+    el("rect", {
+      x: (xL + xR) / 2 - 18, y: y - 8, width: 36, height: 14,
+      fill: SURFACE, stroke: "none",
+    }, svg);
+    el("text", {
+      x: (xL + xR) / 2, y: y + 3,
+      "text-anchor": "middle",
+      "font-size": 11, "font-weight": 500, fill: INK,
+      class: "label-mono",
+    }, svg, text);
   }
 
-  // ── Top-level dispatch ────────────────────────────────────────────
+  function drawDimLeft(yTop, yBot, xRect, text) {
+    const x = xRect - 22;
+    el("line", { x1: xRect - 6, y1: yTop, x2: x, y2: yTop, stroke: INK_3, "stroke-width": 0.7 }, svg);
+    el("line", { x1: xRect - 6, y1: yBot, x2: x, y2: yBot, stroke: INK_3, "stroke-width": 0.7 }, svg);
+    el("line", { x1: x, y1: yTop, x2: x, y2: yBot, stroke: INK_2, "stroke-width": 0.8 }, svg);
+    el("rect", {
+      x: x - 14, y: (yTop + yBot) / 2 - 8, width: 28, height: 14,
+      fill: SURFACE, stroke: "none",
+    }, svg);
+    el("text", {
+      x: x, y: (yTop + yBot) / 2 + 3,
+      "text-anchor": "middle",
+      "font-size": 11, "font-weight": 500, fill: INK,
+      class: "label-mono",
+    }, svg, text);
+  }
+
+  function renderTwoPanel(ana) {
+    const panelW = 430, panelH = 420;
+    const scale = combinedScale(ana, panelW, panelH);
+    drawSourcePanel(20, 20, panelW, panelH, ana, scale);
+
+    // Center divider
+    el("line", {
+      x1: 450, y1: 40, x2: 450, y2: 430,
+      stroke: RULE, "stroke-width": 1,
+    }, svg);
+    el("text", {
+      x: 450, y: 224,
+      "text-anchor": "middle",
+      "font-size": 10, "letter-spacing": "0.12em",
+      fill: INK_3, class: "label-mono",
+    }, svg, ana.mode === "noCut" ? "TRIM" : "SLIDE");
+
+    drawSlidPanel(450, 20, panelW, panelH, ana, scale);
+
+    // Legend
+    if (ana.mode === "noCut") {
+      legend.innerHTML = `
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><rect x="0.5" y="0.5" width="15" height="8" fill="#fdfcfa" stroke="${INK}" stroke-width="1"/></svg>
+          Source
+        </span>
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><rect x="0.5" y="0.5" width="15" height="8" fill="${ACCENT_SOFT}" stroke="${INK}" stroke-width="1.5"/></svg>
+          Target
+        </span>
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><defs><pattern id="lp1" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="3" stroke="#9a2828" stroke-width="0.5"/></pattern></defs><rect x="0.5" y="0.5" width="15" height="8" fill="url(#lp1)" stroke="none"/></svg>
+          Trim
+        </span>`;
+    } else {
+      legend.innerHTML = `
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><polygon points="0.5,8.5 15.5,8.5 0.5,0.5" fill="${TRI1_FILL}" stroke="${INK}" stroke-width="1"/></svg>
+          A (stays)
+        </span>
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><polygon points="15.5,0.5 15.5,8.5 0.5,8.5" fill="${TRI2_FILL}" stroke="${ACCENT}" stroke-width="1"/></svg>
+          B (slides)
+        </span>
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><line x1="1" y1="4.5" x2="13" y2="4.5" stroke="${ACCENT}" stroke-width="1.4"/><polygon points="15,4.5 12,2.5 12,6.5" fill="${ACCENT}"/></svg>
+          Slide
+        </span>
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><line x1="2" y1="4.5" x2="14" y2="4.5" stroke="${INK_2}" stroke-width="0.9"/><line x1="2" y1="2" x2="2" y2="7" stroke="${INK_2}" stroke-width="0.9"/><line x1="14" y1="2" x2="14" y2="7" stroke="${INK_2}" stroke-width="0.9"/></svg>
+          Δ size
+        </span>
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><rect x="0.5" y="0.5" width="15" height="8" fill="${ACCENT_SOFT}" stroke="${INK}" stroke-width="1.5"/></svg>
+          Target
+        </span>
+        <span class="legend-item">
+          <svg class="legend-mark" viewBox="0 0 16 9"><defs><pattern id="lp2" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="3" stroke="#9a2828" stroke-width="0.5"/></pattern></defs><rect x="0.5" y="0.5" width="15" height="8" fill="url(#lp2)" stroke="none"/></svg>
+          Trim
+        </span>`;
+    }
+  }
 
   function renderInfeasible(a, b, c, d, ana) {
-    const panelW = 420, panelH = 480;
-
-    // Compute a scale that fits both rectangles side-by-side
-    const padding = 60;
+    const panelW = 430, panelH = 420;
     const maxDim = Math.max(a, b, c, d);
-    const scale = (panelW - 2 * padding) / maxDim;
+    const scale = (panelW - 140) / maxDim;
+    drawIsolatedRect(20, 20, panelW, panelH, a, b, scale, "SOURCE", false);
+    drawIsolatedRect(450, 20, panelW, panelH, c, d, scale, "TARGET (TOO LARGE)", true);
 
-    // Source on the left
-    drawIsolatedRect(40, 20, panelW, panelH, a, b, scale, "Original", false);
-    // Target on the right, with red overlay
-    drawIsolatedRect(440, 20, panelW, panelH, c, d, scale, "Desired (not reachable)", true);
-
-    // Big red ✗ between them
+    // Subtle "×" between panels
     el("text", {
-      x: 450, y: 260,
+      x: 450, y: 224,
       "text-anchor": "middle",
-      "dominant-baseline": "middle",
-      "font-size": 56, fill: COLORS.scrapHatch, "font-weight": 700,
-      opacity: 0.55,
-    }, svg, "✗");
+      "font-size": 24, fill: "#9a2828",
+      "font-family": "Geist, sans-serif", "font-weight": 300,
+    }, svg, "×");
 
     legend.innerHTML = `
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.sourceFill}; border-color: ${COLORS.sourceStroke};"></div>Original rectangle</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: rgba(198,40,40,0.15); border-color: ${COLORS.scrapHatch};"></div>Desired rectangle (too large)</div>
-    `;
+      <span class="legend-item">
+        <svg class="legend-mark" viewBox="0 0 16 9"><rect x="0.5" y="0.5" width="15" height="8" fill="#fdfcfa" stroke="${INK}" stroke-width="1"/></svg>
+        Source
+      </span>
+      <span class="legend-item">
+        <svg class="legend-mark" viewBox="0 0 16 9"><defs><pattern id="lp3" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="3" stroke="#9a2828" stroke-width="0.5"/></pattern></defs><rect x="0.5" y="0.5" width="15" height="8" fill="url(#lp3)" stroke="#9a2828" stroke-width="1"/></svg>
+        Target
+      </span>`;
   }
 
-  function drawIsolatedRect(originX, originY, panelW, panelH, w, h, scale, title, redOverlay) {
+  function drawIsolatedRect(originX, originY, panelW, panelH, w, h, scale, tag, red) {
     const pxW = w * scale, pxH = h * scale;
     const cx = originX + panelW / 2;
-    const cy = originY + panelH / 2 + 8;
+    const cy = originY + panelH / 2 + 10;
     const rx = cx - pxW / 2, ry = cy - pxH / 2;
 
     el("text", {
-      x: originX + panelW / 2, y: originY + 22,
-      "text-anchor": "middle",
-      "font-size": 14, "font-weight": 600,
-    }, svg, title);
+      x: originX + 4, y: originY + 16,
+      "font-size": 11, "font-weight": 500,
+      fill: INK_3, "letter-spacing": "0.08em",
+      class: "label-mono",
+    }, svg, tag);
 
     el("rect", {
       x: rx, y: ry, width: pxW, height: pxH,
-      fill: redOverlay ? "rgba(198,40,40,0.12)" : COLORS.sourceFill,
-      stroke: redOverlay ? COLORS.scrapHatch : COLORS.sourceStroke,
-      "stroke-width": 2,
+      fill: red ? "url(#scrap)" : "#fdfcfa",
+      stroke: red ? "#9a2828" : INK,
+      "stroke-width": red ? 1.4 : 1,
     }, svg);
 
-    drawDimLabel(rx + pxW / 2, ry + pxH + 18, fmt(w), "below");
-    drawDimLabel(rx - 14, ry + pxH / 2, fmt(h), "left");
+    drawDimBelow(rx, rx + pxW, ry + pxH, fmt(w));
+    drawDimLeft(ry, ry + pxH, rx, fmt(h));
   }
 
-  function renderNoCut(ana) {
-    const panelW = 420, panelH = 480;
-    const scale = combinedScale(ana, panelW, panelH);
-    drawSourcePanel(40, 20, panelW, panelH, ana, scale);
-    drawSlidPanel(440, 20, panelW, panelH, ana, scale);
-    legend.innerHTML = `
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.sourceFill}; border-color: ${COLORS.sourceStroke};"></div>Original</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.targetFill}; border-color: ${COLORS.targetStroke};"></div>Desired piece</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: rgba(198,40,40,0.15); border-color: ${COLORS.scrapHatch};"></div>Scrap (trim off)</div>
-    `;
-  }
-
-  function renderCut(ana) {
-    const panelW = 420, panelH = 480;
-    const scale = combinedScale(ana, panelW, panelH);
-    drawSourcePanel(40, 20, panelW, panelH, ana, scale);
-    drawSlidPanel(440, 20, panelW, panelH, ana, scale);
-    legend.innerHTML = `
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.tri1Fill}; border-color: ${COLORS.tri1Stroke};"></div>Lower-left triangle</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.tri2Fill}; border-color: ${COLORS.tri2Stroke};"></div>Upper-right triangle (slid)</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.targetFill}; border-color: ${COLORS.targetStroke};"></div>Desired piece</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: rgba(198,40,40,0.15); border-color: ${COLORS.scrapHatch};"></div>Scrap (trim off)</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.slideArrow}; border-color: ${COLORS.slideArrow};"></div>Diagonal slide</div>
-      <div class="legend-item"><div class="legend-swatch" style="background: ${COLORS.bracket}; border-color: ${COLORS.bracket};"></div>Vertical/horizontal offset</div>
-    `;
-  }
-
-  // ──────────────────────────────────────────────────────────────────
+  // ──────────────────────────────────────────────────────────
   // Wiring
-  // ──────────────────────────────────────────────────────────────────
-
+  // ──────────────────────────────────────────────────────────
   function update() {
     const a = parseFloat(inputs.srcW.value);
     const b = parseFloat(inputs.srcH.value);
@@ -952,15 +1134,22 @@
     if (isNaN(s) || s < 0) s = 0;
 
     if ([a, b, c, d].some(v => isNaN(v))) {
-      result.className = "card result";
-      result.innerHTML = `<h2>Enter all four dimensions</h2><div class="details">Specify width and height of both rectangles.</div>`;
-      svg.innerHTML = "";
-      legend.innerHTML = "";
+      verdict.classList.remove("ok", "no");
+      verdict.innerHTML = `
+        <div class="verdict-head">
+          <span class="v-dot"></span>
+          <span class="v-title">Enter four dimensions</span>
+        </div>`;
+      stats.hidden = true; stats.innerHTML = "";
+      svg.innerHTML = ""; legend.innerHTML = "";
+      dStep.textContent = "—"; dTag.textContent = "—";
       return;
     }
 
     const ana = analyze(a, b, c, d, s);
-    renderResult(a, b, c, d, ana);
+    ana.s = s;
+    setHeader(ana);
+    renderVerdict(a, b, c, d, ana);
     renderDiagram(a, b, c, d, ana);
   }
 
